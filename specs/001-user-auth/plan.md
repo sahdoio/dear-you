@@ -1,47 +1,47 @@
-# Implementation Plan: Autenticação de usuários
+# Implementation Plan: User authentication
 
 **Branch**: `001-user-auth` | **Date**: 2026-12-11 | **Spec**: [spec.md](./spec.md)
 
 ## Summary
 
-API JSON de autenticação do Dear You: cadastro, login, perfil, renovação e logout. Access token JWT HS256
-(15 min) + refresh token opaco rotativo (30 dias) persistido como digest no store nativo `Trust` do Bootgly,
-que já implementa rotação atômica, janela de tolerância de 5 s e detecção de reuso (revoga tudo). Senhas e
-verificação de credenciais delegadas ao store nativo `Users` (Argon2id, timing uniforme, rehash-on-verify).
+Dear You authentication JSON API: registration, login, profile, refresh and logout. JWT HS256 access token
+(15 min) + opaque rotating refresh token (30 days) persisted as a digest in Bootgly's native `Trust` store,
+which already implements atomic rotation, a 5 s grace window and reuse detection (revokes everything). Passwords
+and credential verification are delegated to the native `Users` store (Argon2id, uniform timing, rehash-on-verify).
 
 ## Technical Context
 
-**Language/Version**: PHP 8.4 (imagem `bootgly/bootgly.kit:1.4.17`)
+**Language/Version**: PHP 8.4 (image `bootgly/bootgly.kit:1.4.17`)
 
 **Primary Dependencies**: Bootgly 1.4.17 (`HTTP_Server_CLI`, `ADI` SQL/ORM/migrations/validation,
-`API\Security` Users/Password/JWT/Trust) + plataforma Web (`Web\App`, `Web\API` Action/Problem/Resource).
-Zero dependências Composer.
+`API\Security` Users/Password/JWT/Trust) + Web platform (`Web\App`, `Web\API` Action/Problem/Resource).
+Zero Composer dependencies.
 
-**Storage**: PostgreSQL 17 (driver assíncrono nativo do Bootgly). Banco `dearyou` (dev) e `dearyou_test` (E2E).
+**Storage**: PostgreSQL 17 (Bootgly's native async driver). Databases `dearyou` (dev) and `dearyou_test` (E2E).
 
-**Testing**: suíte nativa `bootgly test` (Unit + E2E com servidor em `Modes::Test`) e coleção Bruno
-(`bruno/dear-you`) executada com `@usebruno/cli`.
+**Testing**: native `bootgly test` suite (Unit + E2E with the server in `Modes::Test`) and the Bruno collection
+(`bruno/dear-you`) run with `@usebruno/cli`.
 
-**Target Platform**: Linux container (servidores Bootgly exigem `pcntl`/`posix`); macOS via Docker.
+**Target Platform**: Linux container (Bootgly servers require `pcntl`/`posix`); macOS via Docker.
 
-**Project Type**: web-service (API) em monorepo com front-end Next.js.
+**Project Type**: web-service (API) in a monorepo with a Next.js front end.
 
-**Performance Goals**: p95 < 200 ms nas rotas sem hashing; hashing Argon2id (m=64 MiB, t=4) domina
-login/cadastro (~100 ms).
+**Performance Goals**: p95 < 200 ms on routes without hashing; Argon2id hashing (m=64 MiB, t=4) dominates
+login/registration (~100 ms).
 
-**Constraints**: nenhum segredo no código; tokens/senhas nunca em claro no banco ou logs.
+**Constraints**: no secrets in code; tokens/passwords never in clear text in the database or logs.
 
-**Scale/Scope**: M1 — 5 rotas, 2 tabelas.
+**Scale/Scope**: M1 — 5 routes, 2 tables.
 
 ## Constitution Check
 
-| Princípio | Status | Evidência |
+| Principle | Status | Evidence |
 | --- | --- | --- |
-| I. Spec-Driven | ✅ | `specs/001-user-auth/*` antes do merge |
-| II. Privacidade e segurança | ✅ | Argon2id, digest de refresh, respostas uniformes, `AUTH_JWT_SECRET` via env (boot falha < 32 bytes), `#[SensitiveParameter]`/`Redactable` |
-| III. Bootgly nativo | ✅ | Users/Trust/JWT/Validation/ORM/migrations/RateLimit/CORS nativos; nenhum pacote externo |
-| IV. Contrato + duas camadas de teste | ✅ | `contracts/openapi.yaml`, 29 casos `bootgly test`, 15 requests Bruno |
-| V. Simplicidade e camadas | ✅ | rotas → controllers → `DearYou\Auth` (sem Request/Response) → stores nativos |
+| I. Spec-Driven | ✅ | `specs/001-user-auth/*` before merge |
+| II. Privacy and security | ✅ | Argon2id, refresh digest, uniform responses, `AUTH_JWT_SECRET` via env (boot fails < 32 bytes), `#[SensitiveParameter]`/`Redactable` |
+| III. Native Bootgly | ✅ | Native Users/Trust/JWT/Validation/ORM/migrations/RateLimit/CORS; no external packages |
+| IV. Contract + two test layers | ✅ | `contracts/openapi.yaml`, 29 `bootgly test` cases, 15 Bruno requests |
+| V. Simplicity and layers | ✅ | routes → controllers → `DearYou\Auth` (no Request/Response) → native stores |
 
 ## Project Structure
 
@@ -61,28 +61,37 @@ specs/001-user-auth/
 
 ### Source Code (repository root)
 
+Refactored to the layered layout in specs/004-layered-architecture.
+
 ```text
-apps/api/                      # Bootgly project "DearYou" (montado em /bootgly/projects/DearYou)
-├── DearYou.Project.php        # Web\App + stack JSON (SecureHeaders, RequestId, CORS, BodyParser, Problems)
+apps/api/                      # Bootgly project "DearYou" (mounted at /bootgly/projects/DearYou)
+├── DearYou.Project.php        # Web\App + JSON stack (SecureHeaders, RequestId, CORS, BodyParser, Problems)
+├── Modules/
+│   ├── Shared/                    # cross-module kernel
+│   │   └── App/Http/              # Controller base (input parsing, validation, RFC 9457 problems)
+│   └── Auth/
+│       ├── Domain/                # Account, Grant, Session, Rotation, Failure (enum)
+│       │   └── Ports/             # Accounts, Tokens (interfaces)
+│       ├── App/
+│       │   ├── UseCases/          # RegisterAccount, AuthenticateAccount, RefreshSession, EndSession, ShowProfile
+│       │   └── Http/              # Controllers (Registrations, Sessions, Profiles), Resources/Users
+│       └── Infra/                 # Container (composition root), Persistence/ (Accounts adapter, Models/User), Security/ (Tokens adapter, Keys)
 ├── configs/{app,auth,database}/<scope>.Config.php
 ├── database/migrations/       # users, trusts
-├── Auth/                      # domínio: Accounts, Sessions, Account, Grant
-├── Controllers/               # Registrations, Sessions, Profiles (+ Controller base)
-├── Models/User.php            # ORM
-├── Resources/Users.php        # shape público (Web\API\Resource)
 ├── router/routes/API.routes.php
 └── tests/{Unit,E2E}/
-bruno/dear-you/                # coleção Bruno (Health + Auth)
-infra/                         # registry Bootgly, init do Postgres, ini do PHP
+bruno/dear-you/                # Bruno collection (Health + Auth)
+infra/                         # Bootgly registry, Postgres init, PHP ini
 docker-compose.yml             # db, api, api-test
-apps/web/                      # Next.js (feature futura consome contracts/)
+apps/web/                      # Next.js (a later feature consumes contracts/)
 ```
 
-**Structure Decision**: monorepo com `apps/api` como projeto Bootgly autocontido montado no kit oficial via
-Docker (o kit é veículo de entrega e não é versionado — Constituição III), `apps/web` para o front-end.
+**Structure Decision**: monorepo with `apps/api` as a self-contained Bootgly project mounted into the official
+kit via Docker (the kit is a delivery vehicle and is not versioned — Constitution III), and `apps/web` for the
+front end.
 
 ## Complexity Tracking
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 | --- | --- | --- |
-| Transação por request em todas as rotas de auth | O `Trust`/`Users` precisam de leitura consistente (lock) e a revogação por reuso precisa commitar antes do 401 | Facade sem transação bloquearia o worker no `await` dentro do Fiber e perderia a semântica de lock |
+| Per-request transaction on all auth routes | `Trust`/`Users` need consistent reads (locking) and reuse revocation must commit before the 401 | A facade without a transaction would block the worker on the `await` inside the Fiber and lose the locking semantics |

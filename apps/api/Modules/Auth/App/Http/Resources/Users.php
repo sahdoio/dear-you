@@ -1,9 +1,9 @@
 <?php
 
-namespace DearYou\Resources;
+namespace DearYou\Modules\Auth\App\Http\Resources;
 
 
-use DearYou\Auth\Account;
+use DearYou\Modules\Auth\Domain\Account;
 use Web\API\Resource;
 
 

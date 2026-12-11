@@ -1,18 +1,22 @@
 <?php
 
-namespace DearYou\Controllers;
+namespace DearYou\Modules\Auth\App\Http\Controllers;
 
 
 use function trim;
 
-use Bootgly\ADI\Databases\SQL\Transaction;
 use Bootgly\ADI\Validators\Email;
 use Bootgly\ADI\Validators\Regex;
 use Bootgly\ADI\Validators\Required;
 use Bootgly\WPI\Nodes\HTTP_Server_CLI\Request;
 use Bootgly\WPI\Nodes\HTTP_Server_CLI\Response;
-use DearYou\Auth\Accounts;
-use DearYou\Resources\Users;
+use DearYou\Modules\Auth\App\Http\Failures;
+use DearYou\Modules\Auth\App\Http\Resources\Users;
+use DearYou\Modules\Auth\App\UseCases\RegisterAccount;
+use DearYou\Modules\Auth\Domain\Account;
+use DearYou\Modules\Auth\Domain\Failure;
+use DearYou\Modules\Auth\Infra\Container;
+use DearYou\Modules\Shared\App\Http\Controller;
 
 
 class Registrations extends Controller
@@ -24,7 +28,7 @@ class Registrations extends Controller
    {
       $input = $this->parse($Request, ['name', 'email', 'password']);
       $input['name'] = trim($input['name']);
-      $input['email'] = Accounts::normalize($input['email']);
+      $input['email'] = Account::normalize($input['email']);
 
       $this->validate($input, [
          'name' => [new Required, new Regex('/\A.{1,120}\z/su', 'name must have between 1 and 120 characters.')],
@@ -35,25 +39,18 @@ class Registrations extends Controller
 
       // :
       return $Response->defer(function (Response $Response) use ($input): void {
-         $result = $Response->Database->transact(function (Transaction $Transaction) use ($input): null|array {
-            $Account = new Accounts($Transaction)->register($input['name'], $input['email'], $input['password']);
-            // ?
-            if ($Account === null) {
-               return null;
-            }
-
-            return [$Account, $this->open($Transaction)->open($Account)];
-         });
-         // ? Duplicate e-mail
-         if ($result === null) {
-            throw self::fail(409, 'email_taken', 'This e-mail is already registered.');
+         $Result = new Container($Response->Database)->run(
+            RegisterAccount::class,
+            static fn (RegisterAccount $UseCase) => $UseCase->execute($input['name'], $input['email'], $input['password'])
+         );
+         // ?
+         if ($Result instanceof Failure) {
+            throw Failures::translate($Result);
          }
 
-         [$Account, $Grant] = $result;
-
          $Response->code(201)->JSON->send([
-            'user' => new Users()->transform($Account),
-            'tokens' => $Grant->export(),
+            'user' => new Users()->transform($Result->Account),
+            'tokens' => $Result->Grant->export(),
          ]);
       });
    }

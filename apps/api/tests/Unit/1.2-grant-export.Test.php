@@ -1,7 +1,7 @@
 <?php
 
 use Bootgly\ACI\Tests\Suite\Test;
-use DearYou\Auth\Grant;
+use DearYou\Modules\Auth\Domain\Grant;
 
 
 return new Test(

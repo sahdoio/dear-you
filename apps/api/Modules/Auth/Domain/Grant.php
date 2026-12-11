@@ -1,6 +1,6 @@
 <?php
 
-namespace DearYou\Auth;
+namespace DearYou\Modules\Auth\Domain;
 
 
 use SensitiveParameter;

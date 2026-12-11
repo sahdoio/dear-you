@@ -1,19 +1,24 @@
 <?php
 
-namespace DearYou\Controllers;
+namespace DearYou\Modules\Auth\App\Http\Controllers;
 
 
 use function preg_match;
 
-use Bootgly\ADI\Databases\SQL\Transaction;
 use Bootgly\ADI\Validators\Email;
 use Bootgly\ADI\Validators\Regex;
 use Bootgly\ADI\Validators\Required;
-use Bootgly\API\Security\Tokens\Theft;
 use Bootgly\WPI\Nodes\HTTP_Server_CLI\Request;
 use Bootgly\WPI\Nodes\HTTP_Server_CLI\Response;
-use DearYou\Auth\Accounts;
-use DearYou\Resources\Users;
+use DearYou\Modules\Auth\App\Http\Failures;
+use DearYou\Modules\Auth\App\Http\Resources\Users;
+use DearYou\Modules\Auth\App\UseCases\AuthenticateAccount;
+use DearYou\Modules\Auth\App\UseCases\EndSession;
+use DearYou\Modules\Auth\App\UseCases\RefreshSession;
+use DearYou\Modules\Auth\Domain\Account;
+use DearYou\Modules\Auth\Domain\Failure;
+use DearYou\Modules\Auth\Infra\Container;
+use DearYou\Modules\Shared\App\Http\Controller;
 
 
 class Sessions extends Controller
@@ -28,7 +33,7 @@ class Sessions extends Controller
    public function create (Request $Request, Response $Response): Response
    {
       $input = $this->parse($Request, ['email', 'password']);
-      $input['email'] = Accounts::normalize($input['email']);
+      $input['email'] = Account::normalize($input['email']);
 
       $this->validate($input, [
          'email' => [new Required, new Email],
@@ -37,25 +42,18 @@ class Sessions extends Controller
 
       // :
       return $Response->defer(function (Response $Response) use ($input): void {
-         $result = $Response->Database->transact(function (Transaction $Transaction) use ($input): null|array {
-            $Account = new Accounts($Transaction)->authenticate($input['email'], $input['password']);
-            // ?
-            if ($Account === null) {
-               return null;
-            }
-
-            return [$Account, $this->open($Transaction)->open($Account)];
-         });
-         // ? Uniform failure — never reveals which half was wrong
-         if ($result === null) {
-            throw self::fail(401, 'invalid_credentials', 'Invalid e-mail or password.');
+         $Result = new Container($Response->Database)->run(
+            AuthenticateAccount::class,
+            static fn (AuthenticateAccount $UseCase) => $UseCase->execute($input['email'], $input['password'])
+         );
+         // ?
+         if ($Result instanceof Failure) {
+            throw Failures::translate($Result);
          }
 
-         [$Account, $Grant] = $result;
-
          $Response->code(200)->JSON->send([
-            'user' => new Users()->transform($Account),
-            'tokens' => $Grant->export(),
+            'user' => new Users()->transform($Result->Account),
+            'tokens' => $Result->Grant->export(),
          ]);
       });
    }
@@ -72,28 +70,20 @@ class Sessions extends Controller
       ]);
       // ? Malformed — no database round-trip
       if (preg_match(self::REFRESH, $input['refresh_token']) !== 1) {
-         throw self::fail(401, 'invalid_refresh_token', 'The refresh token is invalid or expired.');
+         throw Failures::translate(Failure::InvalidRefreshToken);
       }
 
       // :
       return $Response->defer(function (Response $Response) use ($input): void {
-         // ! The revocation of a reuse (Theft) MUST commit — so the problem is
-         //   thrown only after the unit of work has settled.
-         $Result = $Response->Database->transact(function (Transaction $Transaction) use ($input): mixed {
-            $Accounts = new Accounts($Transaction);
-
-            return $this->open($Transaction)->renew(
-               $input['refresh_token'],
-               static fn (string $user): null|string => $Accounts->find($user)?->email
-            );
-         });
+         // ! The failure is reported only after the unit of work committed —
+         //   a reuse (RefreshTokenReused) revocation MUST persist.
+         $Result = new Container($Response->Database)->run(
+            RefreshSession::class,
+            static fn (RefreshSession $UseCase) => $UseCase->execute($input['refresh_token'])
+         );
          // ?
-         if ($Result instanceof Theft) {
-            throw self::fail(401, 'refresh_token_reused', 'Refresh token reuse detected: every session of this account was revoked.');
-         }
-         // ?
-         if ($Result === null) {
-            throw self::fail(401, 'invalid_refresh_token', 'The refresh token is invalid or expired.');
+         if ($Result instanceof Failure) {
+            throw Failures::translate($Result);
          }
 
          $Response->code(200)->JSON->send([
@@ -119,9 +109,10 @@ class Sessions extends Controller
 
       // :
       return $Response->defer(function (Response $Response) use ($input): void {
-         $Response->Database->transact(function (Transaction $Transaction) use ($input): void {
-            $this->open($Transaction)->close($input['refresh_token']);
-         });
+         new Container($Response->Database)->run(
+            EndSession::class,
+            static fn (EndSession $UseCase) => $UseCase->execute($input['refresh_token'])
+         );
 
          $Response(code: 204);
       });

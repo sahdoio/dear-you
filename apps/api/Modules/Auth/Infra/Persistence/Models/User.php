@@ -1,6 +1,6 @@
 <?php
 
-namespace DearYou\Models;
+namespace DearYou\Modules\Auth\Infra\Persistence\Models;
 
 
 use DateTimeImmutable;

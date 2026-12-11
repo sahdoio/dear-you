@@ -1,60 +1,86 @@
 # Dear You Constitution
 
-Dear You é um diário agêntico: um agente de IA que conversa com a pessoa, organiza as entradas e devolve
-insights sobre ela mesma. Esta constituição governa todas as features do monorepo (`apps/api`, `apps/web`).
+Dear You is an agentic diary: an AI agent that talks with a person, organizes their entries and gives back
+insights about themselves. This constitution governs every feature of the monorepo (`apps/api`, `apps/web`).
 
 ## Core Principles
 
 ### I. Spec-Driven (NON-NEGOTIABLE)
 
-Toda feature nasce em `specs/<###-nome>/` pelo fluxo do Spec Kit: `spec.md` → `plan.md` (+ `research.md`,
-`data-model.md`, `contracts/`, `quickstart.md`) → `tasks.md` → implementação. Código sem spec não entra em
-`main`. Mudança de comportamento atualiza a spec no mesmo PR.
+Every feature starts in `specs/<###-name>/` through the Spec Kit flow: `spec.md` → `plan.md` (+ `research.md`,
+`data-model.md`, `contracts/`, `quickstart.md`) → `tasks.md` → implementation. Code without a spec does not
+reach `main`. A behavior change updates its spec in the same PR.
 
-### II. Privacidade e segurança por padrão
+### II. English Only (NON-NEGOTIABLE)
 
-Diários são dados íntimos. Senhas usam Argon2id (`Bootgly\API\Security\Password`); tokens opacos são
-guardados só como digest; segredos vêm de variáveis de ambiente (`Config->bind`), nunca do código; falhas de
-autenticação respondem de forma uniforme (sem enumerar contas); logs nunca carregam senha, token ou
-conteúdo de diário. Na dúvida, coletar menos.
+Everything written in this repository is in English: code (identifiers, comments, log and error messages),
+documentation, specs, plans, tasks, README files, agent instructions, commit messages and PR descriptions.
+The only exception is end-user-facing product copy, which follows the product's locale.
 
-### III. Bootgly nativo na API
+### III. Privacy and Security by Default
 
-A API usa o framework Bootgly pelo caminho canônico: kit `bootgly/bootgly.kit`, `HTTP_Server_CLI` via
-`Web\App`, ORM/migrations/validação/segurança nativos e a suíte de testes nativa (`bootgly test`). Pacote de
-terceiros que concorra com um componente nativo exige justificativa no `plan.md`. Regras do kit
-(`projects/.agents/rules/`) valem para `apps/api`.
+Diaries are intimate data. Passwords use Argon2id (`Bootgly\API\Security\Password`); opaque tokens are stored
+only as digests; secrets come from environment variables (`Config->bind`), never from code; authentication
+failures answer uniformly (no account enumeration); logs never carry passwords, tokens or diary content.
+When in doubt, collect less.
 
-### IV. Contrato primeiro, testado em duas camadas
+### IV. Modular Clean Architecture with Use Cases (NON-NEGOTIABLE)
 
-Cada endpoint tem contrato em `specs/<feature>/contracts/` (OpenAPI). Toda rota tem: (a) caso E2E na suíte
-nativa do Bootgly e (b) request na coleção Bruno (`bruno/`) com asserts. Erros seguem RFC 9457
-(`application/problem+json`). Os testes rodam verdes antes do merge.
+The API follows a pragmatic Clean Architecture / ports-and-adapters layout, **organized in modules**
+(`apps/api/Modules/<Module>/`), each with three layers — **Domain**, **App** and **Infra**. Modules are not
+strict DDD bounded contexts: some coupling between them is accepted, but it stays explicit and small.
 
-### V. Simplicidade e camadas
+- **Use cases (action pattern) own the business rules.** One class per use case under
+  `Modules/<Module>/App/UseCases/`, with a single public `execute()` method. The domain is intentionally
+  anemic: entities and value objects carry data; small domain classes are allowed when they earn their place.
+- **Only use cases touch persistence and other resources**, and always through ports (interfaces) declared in
+  `Modules/<Module>/Domain/Ports/`. Implementations (adapters) live in `Modules/<Module>/Infra/`. Inside a
+  module, dependencies point inward: `Infra → App → Domain`; `Domain` depends on no other layer.
+- **Delivery is thin.** Controllers (`Modules/<Module>/App/Http/`) parse and validate input, run one use case
+  and translate its result into HTTP. They never query a database or call an external service.
+- **Cross-module access** goes through the other module's `Domain` types, ports or use cases — never its
+  `Infra`. Code shared by every module lives in `Modules/Shared/` (same three layers).
+- **Framework coupling is accepted but contained.** Bootgly is used freely in `Infra/` and `App/Http/`;
+  `Domain/` and `App/UseCases/` avoid Bootgly I/O (`ADI` databases, `WPI` HTTP) and may only use side-effect-free
+  utilities. Decouple when it is cheap; do not build speculative abstractions.
 
-Rotas → controllers → serviços de domínio → stores/modelos. Domínio não recebe `Request`/`Response`. Sem
-abstração especulativa (YAGNI); a complexidade extra é registrada em *Complexity Tracking* do plano.
+### V. Bootgly Native in the API
 
-## Stack e restrições
+The API uses Bootgly the canonical way: the `bootgly/bootgly.kit` image, `HTTP_Server_CLI` through `Web\App`,
+native ORM/migrations/validation/security, and the native test suite (`bootgly test`). A third-party package
+that competes with a native component needs a justification in `plan.md`. The kit rules
+(`projects/.agents/rules/`) apply to `apps/api`.
+
+### VI. Contract First, Tested in Two Layers
+
+Every endpoint has a contract in `specs/<feature>/contracts/` (OpenAPI). Every route has (a) an E2E case in the
+native Bootgly suite and (b) a request in the Bruno collection (`bruno/`) with assertions. Use cases have unit
+tests with in-memory port fakes. Errors follow RFC 9457 (`application/problem+json`). Tests are green before
+merge.
+
+### VII. Simplicity
+
+YAGNI. Extra complexity is recorded under *Complexity Tracking* in the plan.
+
+## Stack and Constraints
 
 - Monorepo: `apps/api` (Bootgly 1.4.x, PHP 8.4), `apps/web` (Next.js + React + TypeScript), `specs/`,
-  `bruno/`, `docker-compose.yml` na raiz.
-- Banco: PostgreSQL 17. Execução local sempre via Docker Compose (servidores Bootgly exigem Linux).
-- API versionada por prefixo de rota (`/v1/...`). JSON em `snake_case`.
-- IA (a partir do M2): Claude via camada própria de agente, isolada atrás de uma interface do domínio.
+  `bruno/`, `docker-compose.yml` at the root.
+- Database: PostgreSQL 17. Local runs always go through Docker Compose (Bootgly servers require Linux).
+- API versioned by route prefix (`/v1/...`). JSON in `snake_case`.
+- AI (from M2): Claude through the project's own agent layer, behind a domain port.
 
-## Fluxo de desenvolvimento
+## Development Workflow
 
-- Branch por feature com o nome da spec (`001-user-auth`); Conventional Commits.
-- Definition of done da API: `bootgly lint check` limpo, `bootgly test` verde, coleção Bruno verde contra a
-  stack do compose, spec/tarefas atualizadas.
-- Front-end consome apenas contratos publicados em `specs/*/contracts/`.
+- One branch per feature named after its spec (`001-user-auth`); Conventional Commits, in English.
+- API definition of done: `bootgly lint check` clean, `bootgly test` green, Bruno collection green against the
+  compose stack, spec/tasks updated.
+- The front end only consumes contracts published in `specs/*/contracts/`.
 
 ## Governance
 
-Esta constituição prevalece sobre outras práticas do repositório. Emendas exigem PR que altere este arquivo,
-explique o motivo e incremente a versão (SemVer: MAJOR remove/redefine princípio, MINOR adiciona, PATCH
-esclarece). Toda revisão de PR verifica conformidade com os princípios I–V.
+This constitution prevails over other repository practices. Amendments require a PR that changes this file,
+explains why and bumps the version (SemVer: MAJOR removes/redefines a principle, MINOR adds one, PATCH
+clarifies). Every PR review checks compliance with principles I–VII.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-11
+**Version**: 2.0.0 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-11

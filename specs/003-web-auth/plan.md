@@ -1,49 +1,49 @@
-# Implementation Plan: Telas de autenticação no web
+# Implementation Plan: Web authentication screens
 
 **Branch**: `003-web-auth` | **Date**: 2026-12-11 | **Spec**: [spec.md](./spec.md)
 
 ## Summary
 
-Padrão BFF no Next.js 16: Server Actions chamam a API (contrato `specs/001-user-auth/contracts/openapi.yaml`)
-e gravam os tokens em cookies httpOnly; o `proxy.ts` protege `/diario`, renova o access token via refresh
-(rotação) e redireciona sessões inválidas. Formulários com `useActionState` (funcionam sem JS).
+BFF pattern on Next.js 16: Server Actions call the API (contract `specs/001-user-auth/contracts/openapi.yaml`)
+and store the tokens in httpOnly cookies; `proxy.ts` guards `/diario`, renews the access token via refresh
+(rotation) and redirects invalid sessions. Forms use `useActionState` (they work without JS).
 
 ## Technical Context
 
 **Language/Version**: TypeScript 5, React 19.3, Next.js 16.5 (App Router, Turbopack)
 
-**Primary Dependencies**: nenhuma de runtime além de Next/React; dev: Vitest (unidade), Playwright (E2E)
+**Primary Dependencies**: no runtime dependencies beyond Next/React; dev: Vitest (unit), Playwright (E2E)
 
-**Storage**: cookies httpOnly (`dy_access`, `dy_refresh`)
+**Storage**: httpOnly cookies (`dy_access`, `dy_refresh`)
 
-**Testing**: Vitest para módulos puros (validação, mapeamento de problemas, JWT exp, `next` seguro);
-Playwright contra `next start` + API do `docker compose`
+**Testing**: Vitest for pure modules (validation, problem mapping, JWT exp, safe `next`);
+Playwright against `next start` + the `docker compose` API
 
-**Target Platform**: browsers modernos; servidor Node do Next
+**Target Platform**: modern browsers; Next's Node server
 
-**Constraints**: nenhum token exposto ao JS do cliente; `API_URL` só no servidor
+**Constraints**: no token exposed to client-side JS; `API_URL` server-only
 
 ## Constitution Check
 
-| Princípio | Status | Evidência |
+| Principle | Status | Evidence |
 | --- | --- | --- |
-| I. Spec-Driven | ✅ | este diretório |
-| II. Privacidade | ✅ | cookies httpOnly, BFF, teste de `document.cookie` |
-| III. Bootgly nativo | n/a | feature só do `apps/web` |
-| IV. Contrato + testes | ✅ | consome o contrato 001; Vitest + Playwright |
-| V. Simplicidade | ✅ | sem lib de auth/validação; módulos puros pequenos |
+| I. Spec-Driven | ✅ | this directory |
+| II. Privacy | ✅ | httpOnly cookies, BFF, `document.cookie` test |
+| III. Native Bootgly | n/a | `apps/web`-only feature |
+| IV. Contract + tests | ✅ | consumes contract 001; Vitest + Playwright |
+| V. Simplicity | ✅ | no auth/validation library; small pure modules |
 
 ## Project Structure
 
 ```text
 apps/web/
-├── src/proxy.ts                    # guarda de rotas + refresh transparente
-├── src/lib/api.ts                  # cliente tipado (servidor)
+├── src/proxy.ts                    # route guard + transparent refresh
+├── src/lib/api.ts                  # typed client (server)
 ├── src/lib/session.ts              # cookies (server-only)
-├── src/lib/auth/{validation,problems,token,redirect}.ts   # puros + testes Vitest
-├── src/app/actions/auth.ts         # Server Actions register/login/logout
+├── src/lib/auth/{validation,problems,token,redirect}.ts   # pure modules + Vitest tests
+├── src/app/actions/auth.ts         # register/login/logout Server Actions
 ├── src/app/(auth)/{entrar,cadastro}/page.tsx + forms
-├── src/app/diario/page.tsx         # área protegida (placeholder do M2)
+├── src/app/diario/page.tsx         # protected area (M2 placeholder)
 ├── e2e/auth.spec.ts                # Playwright
 └── playwright.config.ts, vitest.config.ts
 ```
@@ -52,4 +52,4 @@ apps/web/
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 | --- | --- | --- |
-| Refresh no `proxy.ts` | Server Components não podem gravar cookies; a rotação precisa gravar o novo par | Refresh no cliente exporia o refresh token ao JS |
+| Refresh in `proxy.ts` | Server Components cannot write cookies; rotation must store the new pair | Client-side refresh would expose the refresh token to JS |

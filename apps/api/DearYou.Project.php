@@ -6,7 +6,8 @@ use Bootgly\WPI\Nodes\HTTP_Server_CLI\Router\Middlewares\BodyParser;
 use Bootgly\WPI\Nodes\HTTP_Server_CLI\Router\Middlewares\CORS;
 use Bootgly\WPI\Nodes\HTTP_Server_CLI\Router\Middlewares\RequestId;
 use Bootgly\WPI\Nodes\HTTP_Server_CLI\Router\Middlewares\SecureHeaders;
-use DearYou\Controllers\Controller;
+use DearYou\Modules\Auth\Infra\Security\Keys;
+use DearYou\Modules\Shared\Infra\Configs as ProjectConfigs;
 use Web\API\Problems;
 use Web\App;
 use Web\App\Configs;
@@ -24,9 +25,9 @@ return new Project(
    boot: function (array $arguments = [], array $options = []): void
    {
       // ! Fail fast on a missing/weak JWT secret — before any worker forks
-      Controller::authorize();
+      Keys::load();
 
-      $origin = (string) (Controller::configure('app')?->Web->get() ?? 'http://localhost:3000');
+      $origin = (string) (ProjectConfigs::read('app')?->Web->get() ?? 'http://localhost:3000');
 
       // @ App shell — JSON API stack (no CSRF: bearer tokens, no cookies);
       //   the Database resource is auto-provided from configs/database/

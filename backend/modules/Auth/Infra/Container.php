@@ -10,6 +10,7 @@ use Bootgly\ADI\Databases\SQL;
 use Bootgly\ADI\Databases\SQL\Transaction;
 use Bootgly\WPI\Nodes\HTTP_Server_CLI\Response\Resources\Database;
 use DearYou\Modules\Auth\App\UseCases\AuthenticateAccount;
+use DearYou\Modules\Auth\App\UseCases\CreateAccount;
 use DearYou\Modules\Auth\App\UseCases\EndSession;
 use DearYou\Modules\Auth\App\UseCases\RefreshSession;
 use DearYou\Modules\Auth\App\UseCases\RegisterAccount;
@@ -63,24 +64,36 @@ final class Container
    public function build (string $UseCase, SQL|Transaction $Database): object
    {
       $Accounts = new Accounts($Database);
+      // ! Lazy — the token adapter needs the JWT secret, which account-only
+      //   use cases (e.g. seeding) must not require
+      $Tokens = fn (): Tokens => $this->issue($Database);
 
+      // :
+      return match ($UseCase) {
+         CreateAccount::class => new CreateAccount($Accounts),
+         RegisterAccount::class => new RegisterAccount($Accounts, $Tokens()),
+         AuthenticateAccount::class => new AuthenticateAccount($Accounts, $Tokens()),
+         RefreshSession::class => new RefreshSession($Accounts, $Tokens()),
+         EndSession::class => new EndSession($Tokens()),
+         ShowProfile::class => new ShowProfile($Accounts),
+         default => throw new InvalidArgumentException("Unknown Auth use case: {$UseCase}"),
+      };
+   }
+
+   /**
+    * Build the token adapter from the `auth` config.
+    */
+   private function issue (SQL|Transaction $Database): Tokens
+   {
       $Auth = Configs::read('auth');
-      $Tokens = new Tokens(
+
+      // :
+      return new Tokens(
          Database: $Database,
          JWT: Keys::load(),
          issuer: (string) ($Auth?->JWT->Issuer->get() ?? 'dear-you'),
          access: (int) ($Auth?->Access->TTL->get() ?? 900),
          refresh: (int) ($Auth?->Refresh->TTL->get() ?? 2592000)
       );
-
-      // :
-      return match ($UseCase) {
-         RegisterAccount::class => new RegisterAccount($Accounts, $Tokens),
-         AuthenticateAccount::class => new AuthenticateAccount($Accounts, $Tokens),
-         RefreshSession::class => new RefreshSession($Accounts, $Tokens),
-         EndSession::class => new EndSession($Tokens),
-         ShowProfile::class => new ShowProfile($Accounts),
-         default => throw new InvalidArgumentException("Unknown Auth use case: {$UseCase}"),
-      };
    }
 }

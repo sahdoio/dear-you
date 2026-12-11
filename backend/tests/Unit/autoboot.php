@@ -20,5 +20,6 @@ return new Suite(
       '2.2-authenticate-account',
       '2.3-refresh-session',
       '2.4-end-session-and-profile',
+      '2.5-create-account',
    ]
 );

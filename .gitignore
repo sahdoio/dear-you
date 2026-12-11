@@ -5,8 +5,8 @@
 
 # Dependencies / builds
 node_modules/
-apps/api/vendor/
-apps/web/.next/
+backend/vendor/
+frontend/.next/
 
 # OS / editors
 .DS_Store

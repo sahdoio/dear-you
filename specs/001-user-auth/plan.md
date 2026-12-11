@@ -64,7 +64,7 @@ specs/001-user-auth/
 Refactored to the layered layout in specs/004-layered-architecture.
 
 ```text
-apps/api/                      # Bootgly project "DearYou" (mounted at /bootgly/projects/DearYou)
+backend/                      # Bootgly project "DearYou" (mounted at /bootgly/projects/DearYou)
 ├── DearYou.Project.php        # Web\App + JSON stack (SecureHeaders, RequestId, CORS, BodyParser, Problems)
 ├── modules/
 │   ├── Shared/                    # cross-module kernel
@@ -81,13 +81,13 @@ apps/api/                      # Bootgly project "DearYou" (mounted at /bootgly/
 ├── router/routes/API.routes.php
 └── tests/{Unit,E2E}/
 bruno/dear-you/                # Bruno collection (Health + Auth)
-infra/                         # Bootgly registry, Postgres init, PHP ini
-docker-compose.yml             # db, api, api-test
-apps/web/                      # Next.js (a later feature consumes contracts/)
+docker/                        # compose file, Bootgly registry, Postgres init, PHP ini
+                               # (docker/docker-compose.yml: db, api, api-test)
+frontend/                      # Next.js (a later feature consumes contracts/)
 ```
 
-**Structure Decision**: monorepo with `apps/api` as a self-contained Bootgly project mounted into the official
-kit via Docker (the kit is a delivery vehicle and is not versioned — Constitution III), and `apps/web` for the
+**Structure Decision**: monorepo with `backend` as a self-contained Bootgly project mounted into the official
+kit via Docker (the kit is a delivery vehicle and is not versioned — Constitution III), and `frontend` for the
 front end.
 
 ## Complexity Tracking

@@ -7,72 +7,29 @@ server) and a Next.js front end, built with [GitHub Spec Kit](https://github.com
 
 | Folder | What it is |
 | --- | --- |
-| `apps/api` | Bootgly project `DearYou` (JSON API) |
-| `apps/web` | Next.js (React + TypeScript + Tailwind) |
-| `specs/` | Spec Kit specs — `001-user-auth` is the current module |
+| [`backend/`](backend) | The Bootgly project `DearYou` (JSON API) — only the project; the framework comes from the official kit image |
+| [`frontend/`](frontend) | The Next.js app (React + TypeScript + Tailwind) |
+| [`docker/`](docker) | `docker-compose.yml`, Bootgly project registry, Postgres init, PHP tweaks |
+| [`docs/`](docs) | Development guide, architecture and API reference |
+| [`specs/`](specs) | Spec Kit specs (one folder per feature) |
+| [`bruno/dear-you`](bruno/dear-you) | [Bruno](https://www.usebruno.com/) collection for the API |
 | `.specify/` | Spec Kit constitution, templates and scripts |
-| `bruno/dear-you` | [Bruno](https://www.usebruno.com/) collection for the API |
-| `infra/` | Bootgly registry, Postgres init, PHP tweaks |
 
-## Running
+## Quick start
 
 Requirements: Docker, `make`, Node 20+ (only for Playwright and Bruno, which run on the host).
-Bootgly servers require Linux, so the API always runs in Docker.
 
 ```bash
-make go        # .env (with a generated JWT secret), Composer autoload, Postgres, migrations, API and web
+make go
 ```
 
-| Service | URL |
-| --- | --- |
-| Web (Next.js dev server, container `web`) | http://localhost:3000 |
-| API (Bootgly, container `api`) | http://localhost:8787 |
-| Postgres | localhost:55432 (`dearyou` / `dearyou`) |
+It creates `.env` (with a generated JWT secret), then starts Postgres, runs the migrations, seeds the dev user
+and starts the API (http://localhost:8787) and the web app (http://localhost:3000). Sign in with
+`lucas@dearyou.local` / `segredo-forte-1`. `make` alone lists every target.
 
-`make` alone lists every target. The most used ones:
+## Documentation
 
-```bash
-make go-hard      # full reset: drops the database and web volumes, then starts from scratch
-make down         # stop everything
-make restart      # restart the API (reload PHP code)
-make logs         # follow every container (make log = API, make log-web = web)
-make sh           # shell in the API container (make sh-web, make db-sh for psql)
-make db-migrate   # run migrations (make db-rollback to roll back)
-make setup        # regenerate the Composer autoload after adding a PSR-4 mapping
-```
-
-## Tests
-
-```bash
-make test-all     # everything below, in order
-make lint         # Bootgly linter (make lint-web = ESLint)
-make test         # native Bootgly suite, Unit + E2E on dearyou_test (make test 1 = Unit only)
-make test-web     # Vitest
-make test-bruno   # Bruno collection against the running API
-make test-e2e     # Playwright on the host against the running API
-```
-
-## Web — auth screens (`specs/003-web-auth`)
-
-`/cadastro`, `/entrar` and the protected area `/diario`. BFF pattern: Server Actions talk to the API and store
-the tokens in httpOnly cookies (`dy_access`, `dy_refresh`); `src/proxy.ts` guards routes and renews the session
-via the refresh token. The browser never talks to the API or sees tokens.
-
-## API v1 — Authentication
-
-| Method | Route | |
-| --- | --- | --- |
-| POST | `/v1/auth/register` | creates account + tokens |
-| POST | `/v1/auth/login` | access (JWT, 15 min) + refresh (rotating, 30 days) |
-| POST | `/v1/auth/refresh` | rotation; reuse ⇒ revokes all sessions |
-| POST | `/v1/auth/logout` | ends the device's session |
-| GET | `/v1/auth/me` | profile (Bearer) |
-| GET | `/health` | healthcheck |
-
-Full contract: [`specs/001-user-auth/contracts/openapi.yaml`](specs/001-user-auth/contracts/openapi.yaml).
-Errors follow RFC 9457 (`application/problem+json`) with a stable `code`.
-
-## Development flow (Spec Kit)
-
-`/speckit-specify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-implement`. Principles in
-[`.specify/memory/constitution.md`](.specify/memory/constitution.md).
+- [Development guide](docs/development.md) — make targets, services, dev user, tests
+- [Architecture](docs/architecture.md) — repository layout, backend modules and layers, front-end BFF
+- [API reference](docs/api.md) — endpoints and error format
+- [Constitution](.specify/memory/constitution.md) and [agent guide](AGENTS.md) — the rules every change follows

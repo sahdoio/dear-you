@@ -19,6 +19,10 @@ body:json {
 
 script:post-response {
   if (res.status === 200) {
+    // ? Run on its own (no 01 Register before): adopt the signed-in user
+    if (!bru.getVar("userId")) {
+      bru.setVar("userId", res.body.user.id);
+    }
     bru.setVar("accessToken", res.body.tokens.access_token);
     bru.setVar("refreshToken", res.body.tokens.refresh_token);
   }

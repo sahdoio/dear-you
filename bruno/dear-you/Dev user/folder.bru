@@ -1,0 +1,13 @@
+meta {
+  name: Dev user
+  seq: 1
+}
+
+docs {
+  Signs in with the seeded development account (`make db-seed`, which `make go` runs).
+  Credentials come from the `local` environment (`devEmail` / `devPassword`), mirroring
+  `SEED_USER_EMAIL` / `SEED_USER_PASSWORD` in `.env`.
+
+  Run **01 Login** first: it stores `accessToken` and `refreshToken`, so every request that
+  needs a token (here and in `Auth`) works right away.
+}

@@ -1,8 +1,9 @@
 /**
  * Typed client for the Dear You API — mirrors specs/001-user-auth/contracts/openapi.yaml.
+ * Server-side only (Server Actions, proxy, Server Components): tokens never reach the browser.
  */
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8787";
+export const API_URL = process.env.API_URL ?? "http://localhost:8787";
 
 export type User = {
   id: string;
@@ -21,37 +22,49 @@ export type Tokens = {
 
 export type AuthResponse = { user: User; tokens: Tokens };
 
-/** RFC 9457 problem with the API's stable machine code. */
+/** RFC 9457 problem (`code` is the API's stable machine code; `network` = API unreachable). */
 export type Problem = {
-  type: string;
-  title: string;
+  type?: string;
+  title?: string;
   status: number;
   detail?: string;
-  code:
-    | "validation_failed"
-    | "email_taken"
-    | "invalid_credentials"
-    | "unauthenticated"
-    | "invalid_refresh_token"
-    | "refresh_token_reused"
-    | "not_found";
+  code?: string;
   errors?: Record<string, string[]>;
 };
 
 export class ApiError extends Error {
   constructor(public readonly problem: Problem) {
-    super(problem.detail ?? problem.title);
+    super(problem.detail ?? problem.title ?? `API error ${problem.status}`);
   }
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${API_URL}${path}`, {
-    ...init,
-    headers: { "Content-Type": "application/json", ...init.headers },
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      ...init,
+      cache: "no-store",
+      headers: { "Content-Type": "application/json", ...init.headers },
+    });
+  } catch {
+    throw new ApiError({ status: 0, code: "network" });
+  }
+
   if (response.status === 204) return undefined as T;
-  const body = await response.json();
-  if (!response.ok) throw new ApiError(body as Problem);
+
+  const text = await response.text();
+  let body: unknown = null;
+  try {
+    body = text ? JSON.parse(text) : null;
+  } catch {
+    // ? Non-JSON answers (e.g. the rate limiter's plain 429)
+  }
+
+  if (!response.ok) {
+    const problem = (body && typeof body === "object" ? body : {}) as Problem;
+    throw new ApiError({ ...problem, status: response.status, code: problem.code ?? (response.status === 429 ? "rate_limited" : undefined) });
+  }
+
   return body as T;
 }
 

@@ -44,7 +44,7 @@
 - [x] T022 `bootgly lint check` limpo; `bootgly test` 29/29; Bruno 15/15
 - [ ] T023 Teste automatizado do rate limit (429) com segmento de cache isolado
 - [ ] T024 Verificação de e-mail e recuperação de senha (feature 002)
-- [ ] T025 Front-end: telas de cadastro/login no `apps/web` consumindo `contracts/openapi.yaml` (feature 003)
+- [x] T025 Front-end: telas de cadastro/login no `apps/web` consumindo `contracts/openapi.yaml` (feature 003) → specs/003-web-auth
 
 ## Dependencies
 

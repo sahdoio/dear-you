@@ -1,0 +1,23 @@
+meta {
+  name: 13 Logout
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/v1/auth/logout
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "refresh_token": "{{refreshToken}}"
+  }
+}
+
+tests {
+  test("204 No Content", function () {
+    expect(res.status).to.equal(204);
+  });
+}

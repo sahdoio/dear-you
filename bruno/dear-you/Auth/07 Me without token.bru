@@ -1,0 +1,18 @@
+meta {
+  name: 07 Me without token (401)
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/v1/auth/me
+  body: none
+  auth: none
+}
+
+tests {
+  test("401 unauthenticated", function () {
+    expect(res.status).to.equal(401);
+    expect(res.body.code).to.equal("unauthenticated");
+  });
+}

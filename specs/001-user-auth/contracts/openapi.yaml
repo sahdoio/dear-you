@@ -1,0 +1,166 @@
+openapi: 3.1.0
+info:
+  title: Dear You API — Auth
+  version: 1.0.0
+  description: Módulo de autenticação (spec 001-user-auth). Erros em RFC 9457 (application/problem+json).
+servers:
+  - url: http://localhost:8787
+    description: docker compose (local)
+paths:
+  /health:
+    get:
+      summary: Healthcheck
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { status: { type: string, const: ok } } }
+  /v1/auth/register:
+    post:
+      summary: Cria conta e abre a primeira sessão
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RegisterRequest" }
+      responses:
+        "201":
+          description: Conta criada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthResponse" }
+        "409": { $ref: "#/components/responses/Problem", description: email_taken }
+        "422": { $ref: "#/components/responses/ValidationProblem" }
+        "429": { description: Rate limit (20 / 10 min por IP) }
+  /v1/auth/login:
+    post:
+      summary: Autentica por e-mail e senha
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses:
+        "200":
+          description: Autenticado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthResponse" }
+        "401": { $ref: "#/components/responses/Problem", description: invalid_credentials (uniforme) }
+        "422": { $ref: "#/components/responses/ValidationProblem" }
+        "429": { description: Rate limit (10 / min por IP) }
+  /v1/auth/refresh:
+    post:
+      summary: Rotaciona o refresh token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RefreshRequest" }
+      responses:
+        "200":
+          description: Novo par de tokens
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tokens]
+                properties: { tokens: { $ref: "#/components/schemas/Tokens" } }
+        "401": { $ref: "#/components/responses/Problem", description: "invalid_refresh_token | refresh_token_reused (todas as sessões revogadas)" }
+        "422": { $ref: "#/components/responses/ValidationProblem" }
+  /v1/auth/logout:
+    post:
+      summary: Encerra a sessão do dispositivo (idempotente)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RefreshRequest" }
+      responses:
+        "204": { description: Sessão encerrada }
+        "422": { $ref: "#/components/responses/ValidationProblem" }
+  /v1/auth/me:
+    get:
+      summary: Perfil da conta autenticada
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Perfil
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties: { user: { $ref: "#/components/schemas/User" } }
+        "401": { $ref: "#/components/responses/Problem", description: unauthenticated }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [name, email, password]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 8, maxLength: 1024, writeOnly: true }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, writeOnly: true }
+    RefreshRequest:
+      type: object
+      required: [refresh_token]
+      properties:
+        refresh_token: { type: string, pattern: "^[0-9a-f]{16}\\.[0-9a-f]{64}$" }
+    User:
+      type: object
+      required: [id, name, email, email_verified, created_at]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string, format: email }
+        email_verified: { type: boolean }
+        created_at: { type: [string, "null"], format: date-time }
+    Tokens:
+      type: object
+      required: [access_token, token_type, expires_in, refresh_token]
+      properties:
+        access_token: { type: string, description: JWT HS256 (iss, sub, email, iat, exp) }
+        token_type: { type: string, const: Bearer }
+        expires_in: { type: integer, example: 900 }
+        refresh_token: { type: string }
+    AuthResponse:
+      type: object
+      required: [user, tokens]
+      properties:
+        user: { $ref: "#/components/schemas/User" }
+        tokens: { $ref: "#/components/schemas/Tokens" }
+    Problem:
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type: { type: string, example: "https://dear-you.app/problems/invalid_credentials" }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        code:
+          type: string
+          enum: [validation_failed, email_taken, invalid_credentials, unauthenticated, invalid_refresh_token, refresh_token_reused, not_found]
+        errors:
+          type: object
+          additionalProperties: { type: array, items: { type: string } }
+  responses:
+    Problem:
+      description: RFC 9457 problem
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    ValidationProblem:
+      description: validation_failed com errors por campo
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }

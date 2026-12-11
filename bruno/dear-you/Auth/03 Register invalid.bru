@@ -1,0 +1,27 @@
+meta {
+  name: 03 Register invalid (422)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/v1/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "",
+    "email": "not-an-email",
+    "password": "123"
+  }
+}
+
+tests {
+  test("422 with per-field errors", function () {
+    expect(res.status).to.equal(422);
+    expect(res.body.code).to.equal("validation_failed");
+    expect(res.body.errors).to.have.all.keys("name", "email", "password");
+  });
+}

@@ -1,0 +1,27 @@
+meta {
+  name: 02 Register duplicate (409)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/v1/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Clone",
+    "email": "  {{email}}  ",
+    "password": "{{password}}"
+  }
+}
+
+tests {
+  test("409 email_taken (problem+json)", function () {
+    expect(res.status).to.equal(409);
+    expect(res.headers["content-type"]).to.equal("application/problem+json");
+    expect(res.body.code).to.equal("email_taken");
+  });
+}

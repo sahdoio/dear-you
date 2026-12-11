@@ -1,0 +1,29 @@
+meta {
+  name: 10 Refresh reuse (theft → revoke all)
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/v1/auth/refresh
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "refresh_token": "{{staleRefreshToken}}"
+  }
+}
+
+docs {
+  Reapresenta um refresh token de duas rotações atrás: sinal de roubo.
+  A API revoga TODAS as sessões da conta e responde 401 refresh_token_reused.
+}
+
+tests {
+  test("401 refresh_token_reused", function () {
+    expect(res.status).to.equal(401);
+    expect(res.body.code).to.equal("refresh_token_reused");
+  });
+}

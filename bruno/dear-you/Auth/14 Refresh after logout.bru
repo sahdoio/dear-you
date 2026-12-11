@@ -1,0 +1,24 @@
+meta {
+  name: 14 Refresh after logout (401)
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/v1/auth/refresh
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "refresh_token": "{{refreshToken}}"
+  }
+}
+
+tests {
+  test("401 invalid_refresh_token", function () {
+    expect(res.status).to.equal(401);
+    expect(res.body.code).to.equal("invalid_refresh_token");
+  });
+}

@@ -16,23 +16,40 @@ server) and a Next.js front end, built with [GitHub Spec Kit](https://github.com
 
 ## Running
 
-Requirements: Docker, Node 20+. (Bootgly servers require Linux — on macOS the API always runs in Docker.)
+Requirements: Docker, `make`, Node 20+ (only for Playwright and Bruno, which run on the host).
+Bootgly servers require Linux, so the API always runs in Docker.
 
 ```bash
-cp .env.example .env
-sed -i '' "s/^AUTH_JWT_SECRET=$/AUTH_JWT_SECRET=$(openssl rand -hex 32)/" .env   # Linux: sed -i
-docker compose up -d                 # Composer autoload + Postgres + API at http://localhost:8787
-cd apps/web && npm install && npm run dev   # front end at http://localhost:3000
+make go        # .env (with a generated JWT secret), Composer autoload, Postgres, migrations, API and web
+```
+
+| Service | URL |
+| --- | --- |
+| Web (Next.js dev server, container `web`) | http://localhost:3000 |
+| API (Bootgly, container `api`) | http://localhost:8787 |
+| Postgres | localhost:55432 (`dearyou` / `dearyou`) |
+
+`make` alone lists every target. The most used ones:
+
+```bash
+make go-hard      # full reset: drops the database and web volumes, then starts from scratch
+make down         # stop everything
+make restart      # restart the API (reload PHP code)
+make logs         # follow every container (make log = API, make log-web = web)
+make sh           # shell in the API container (make sh-web, make db-sh for psql)
+make db-migrate   # run migrations (make db-rollback to roll back)
+make setup        # regenerate the Composer autoload after adding a PSR-4 mapping
 ```
 
 ## Tests
 
 ```bash
-docker compose run --rm api-test                          # native Bootgly suite (Unit + E2E)
-cd bruno/dear-you && npx @usebruno/cli run --env local    # Bruno collection against the local API
-docker compose run --rm --entrypoint bootgly api lint check
-cd apps/web && npm test                                   # Vitest (validation, problems, tokens)
-cd apps/web && npm run test:e2e                           # Playwright against the real stack (API up)
+make test-all     # everything below, in order
+make lint         # Bootgly linter (make lint-web = ESLint)
+make test         # native Bootgly suite, Unit + E2E on dearyou_test (make test 1 = Unit only)
+make test-web     # Vitest
+make test-bruno   # Bruno collection against the running API
+make test-e2e     # Playwright on the host against the running API
 ```
 
 ## Web — auth screens (`specs/003-web-auth`)

@@ -31,7 +31,15 @@ cd apps/web && npm install && npm run dev   # front em http://localhost:3000
 docker compose run --rm api-test                          # suíte nativa Bootgly (Unit + E2E)
 cd bruno/dear-you && npx @usebruno/cli run --env local    # coleção Bruno contra a API local
 docker compose run --rm --entrypoint bootgly api lint check
+cd apps/web && npm test                                   # Vitest (validação, problemas, tokens)
+cd apps/web && npm run test:e2e                           # Playwright contra a stack real (API no ar)
 ```
+
+## Web — telas de auth (`specs/003-web-auth`)
+
+`/cadastro`, `/entrar` e a área protegida `/diario`. Padrão BFF: Server Actions falam com a API e guardam os
+tokens em cookies httpOnly (`dy_access`, `dy_refresh`); o `src/proxy.ts` protege rotas e renova a sessão via
+refresh token. O browser nunca fala com a API nem vê tokens.
 
 ## API v1 — Autenticação
 

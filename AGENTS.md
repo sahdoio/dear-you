@@ -43,16 +43,24 @@ apps/api/
   (`Bootgly\ADI\Databases`, `Bootgly\WPI`); side-effect-free utilities are acceptable.
 - Every use case gets unit tests with in-memory fakes of its ports; every route gets an E2E case and a Bruno request.
 
+## Local stack — use `make`
+
+- `make go` brings everything up (`.env`, Composer autoload, Postgres, migrations, API on :8787, web on :3000).
+  `make` lists every target; prefer them over raw `docker compose` commands.
+- Definition of done for any change: `make test-all` green (lint, native suite, Vitest, Bruno, Playwright).
+- `make go-hard` drops the database volume — never run it without the user's OK (it deletes local data).
+
 ## Bootgly
 
 - `apps/api` is a Bootgly project mounted into the official kit image (`bootgly/bootgly.kit:1.4.17`) as
   `projects/DearYou`. Kit rules: `docker compose run --rm --entrypoint sh api -c 'cat /bootgly/projects/.agents/rules/*.md'`.
 - Never guess Bootgly signatures: read the pinned source under `/bootgly/Bootgly/` in the image.
 - Commands run in the container: `docker compose run --rm --entrypoint bootgly api <cmd>`.
-- API definition of done: `lint check` clean, `docker compose run --rm api-test` green, Bruno green.
+- API definition of done: `make lint` clean, `make test` green, `make test-bruno` green.
 
 ## Web (`apps/web`)
 
 Next.js 16 — read `apps/web/AGENTS.md` first (version-specific docs in `node_modules/next/dist/docs/`).
-Tokens stay server-side (BFF + httpOnly cookies). Definition of done: `npm run lint`, `npm run build`,
-`npm test`, `npm run test:e2e` green.
+Tokens stay server-side (BFF + httpOnly cookies). It runs in the `web` container (`node:22-slim`; its
+`node_modules` live in a Docker volume, separate from the host's). Definition of done: `make lint-web`,
+`make test-web`, `make test-e2e` green, plus `npm run build`.

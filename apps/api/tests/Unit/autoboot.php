@@ -13,8 +13,12 @@ return new Suite(
    // * Data
    suiteName: 'Unit',
    tests: [
-      '1.1-accounts-normalize',
+      '1.1-account-normalize',
       '1.2-grant-export',
       '1.3-problem-shape',
+      '2.1-register-account',
+      '2.2-authenticate-account',
+      '2.3-refresh-session',
+      '2.4-end-session-and-profile',
    ]
 );

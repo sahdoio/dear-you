@@ -1,7 +1,7 @@
 <?php
 
 use Bootgly\ACI\Tests\Suite\Test;
-use DearYou\Controllers\Controller;
+use DearYou\Modules\Shared\App\Http\Controller;
 
 
 return new Test(

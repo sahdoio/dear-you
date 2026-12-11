@@ -8,19 +8,23 @@ use Bootgly\WPI\Nodes\HTTP_Server_CLI\Router\Middlewares\Authenticating;
 use Bootgly\WPI\Nodes\HTTP_Server_CLI\Router\Middlewares\Authentication;
 use Bootgly\WPI\Nodes\HTTP_Server_CLI\Router\Middlewares\Authentication\JWT as JWTGuard;
 use Bootgly\WPI\Nodes\HTTP_Server_CLI\Router\Middlewares\RateLimit;
-use DearYou\Controllers\Controller;
-use DearYou\Controllers\Profiles;
-use DearYou\Controllers\Registrations;
-use DearYou\Controllers\Sessions;
+use DearYou\Modules\Auth\App\Http\Controllers\Profiles;
+use DearYou\Modules\Auth\App\Http\Controllers\Registrations;
+use DearYou\Modules\Auth\App\Http\Controllers\Sessions;
+use DearYou\Modules\Auth\App\Http\Failures;
+use DearYou\Modules\Auth\Domain\Failure;
+use DearYou\Modules\Auth\Infra\Security\Keys;
+use DearYou\Modules\Shared\App\Http\Controller;
+use DearYou\Modules\Shared\Infra\Configs;
 use Web\API\Action;
 
 
 // ! Built once per worker
-$issuer = (string) (Controller::configure('auth')?->JWT->Issuer->get() ?? 'dear-you');
+$issuer = (string) (Configs::read('auth')?->JWT->Issuer->get() ?? 'dear-you');
 $Auth = new Authentication(
-   new Authenticating(new JWTGuard(Controller::authorize(), new Policies(issuers: $issuer, subject: true))),
+   new Authenticating(new JWTGuard(Keys::load(), new Policies(issuers: $issuer, subject: true))),
    Fallback: static function (Request $Request, Response $Response): Response {
-      return Controller::fail(401, 'unauthenticated', 'A valid access token is required.')->render($Response);
+      return Failures::translate(Failure::Unauthenticated)->render($Response);
    }
 );
 $LoginLimit = new RateLimit(

@@ -1,6 +1,10 @@
 <?php
 
-namespace DearYou\Auth;
+namespace DearYou\Modules\Auth\Domain;
+
+
+use function mb_strtolower;
+use function trim;
 
 
 /**
@@ -31,5 +35,14 @@ final class Account
       $this->email = $email;
       $this->verified = $verified;
       $this->created = $created;
+   }
+
+   /**
+    * Normalize an e-mail for storage and lookup (trim + lowercase).
+    */
+   public static function normalize (string $email): string
+   {
+      // :
+      return mb_strtolower(trim($email));
    }
 }

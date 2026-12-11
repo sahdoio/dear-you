@@ -1,0 +1,58 @@
+# Dear You — Agent Guide
+
+Instructions for any coding agent working in this repository (Claude Code, Codex, Cursor, …).
+The binding rules live in `.specify/memory/constitution.md`; this file is the operational summary.
+
+## Ground rules
+
+1. **English only.** Code, comments, docs, specs, commit messages and PR descriptions are written in English.
+   Only end-user-facing product copy follows the product locale.
+2. **Spec-driven.** Every change starts in `specs/<###-name>/` (Spec Kit: specify → plan → tasks → implement).
+3. **Modular Clean Architecture with use cases** in `apps/api` (`modules/<Module>/{Domain,App,Infra}`) — see below and the `dear-you-architecture` skill.
+4. **No secrets in git.** Secrets come from `.env` (gitignored) and environment variables only.
+
+## API architecture (`apps/api`)
+
+Pragmatic Clean Architecture / ports and adapters, **organized in modules**, each with three layers. Modules
+are not strict DDD bounded contexts — limited, explicit coupling between them is fine.
+
+```text
+apps/api/
+├── modules/
+│   ├── Shared/                    # cross-module kernel (same layers; e.g. App/Http/Controller base)
+│   └── <Module>/                  # e.g. Auth, Diary
+│       ├── Domain/                # entities and value objects (anemic), failure enums
+│       │   └── Ports/             # interfaces: repositories, gateways, other resources
+│       ├── App/
+│       │   ├── UseCases/          # business rules — one class per use case, single public execute()
+│       │   └── Http/              # delivery: Controllers, Resources (presenters)
+│       └── Infra/                 # adapters implementing the module's ports + Container (composition root)
+├── router/  configs/  database/  tests/
+```
+
+- `modules/` is lowercase on disk but the namespace stays `DearYou\Modules\…`: Composer PSR-4 maps it
+  (`apps/api/composer.json`). The kit image has no Composer, so the one-shot `composer` service in
+  `docker-compose.yml` runs `composer dump-autoload` before `api` / `api-test` start, and Bootgly loads
+  `vendor/autoload.php` on boot. Below `modules/`, folder names match the namespace exactly (PascalCase).
+- Inside a module, dependencies point inward: `Infra → App → Domain`. `Domain` imports no other layer.
+- **Only use cases access persistence or other resources**, and only through ports. Adapters live in `Infra/`.
+- Controllers parse and validate input, run one use case through the module's `Infra\Container` (which owns
+  the transaction), and translate the result (domain value or failure enum) into HTTP / RFC 9457 problems.
+- Another module is reached through its `Domain` types, ports or use cases — never its `Infra`.
+- Bootgly coupling is fine in `Infra/` and `App/Http/`. `Domain/` and `App/UseCases/` avoid Bootgly I/O
+  (`Bootgly\ADI\Databases`, `Bootgly\WPI`); side-effect-free utilities are acceptable.
+- Every use case gets unit tests with in-memory fakes of its ports; every route gets an E2E case and a Bruno request.
+
+## Bootgly
+
+- `apps/api` is a Bootgly project mounted into the official kit image (`bootgly/bootgly.kit:1.4.17`) as
+  `projects/DearYou`. Kit rules: `docker compose run --rm --entrypoint sh api -c 'cat /bootgly/projects/.agents/rules/*.md'`.
+- Never guess Bootgly signatures: read the pinned source under `/bootgly/Bootgly/` in the image.
+- Commands run in the container: `docker compose run --rm --entrypoint bootgly api <cmd>`.
+- API definition of done: `lint check` clean, `docker compose run --rm api-test` green, Bruno green.
+
+## Web (`apps/web`)
+
+Next.js 16 — read `apps/web/AGENTS.md` first (version-specific docs in `node_modules/next/dist/docs/`).
+Tokens stay server-side (BFF + httpOnly cookies). Definition of done: `npm run lint`, `npm run build`,
+`npm test`, `npm run test:e2e` green.

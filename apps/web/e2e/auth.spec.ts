@@ -17,8 +17,8 @@ async function login(page: Page, email: string, password = PASSWORD) {
   await page.getByRole("button", { name: "Entrar" }).click();
 }
 
-test.describe("US1 — criar conta", () => {
-  test("cadastro válido cai no diário já logado", async ({ page }) => {
+test.describe("US1 — create an account", () => {
+  test("valid registration lands in the journal already signed in", async ({ page }) => {
     const email = unique();
     await register(page, "Ana Clara", email);
 
@@ -27,7 +27,7 @@ test.describe("US1 — criar conta", () => {
     await expect(page.getByTestId("user-email")).toHaveText(email);
   });
 
-  test("e-mail duplicado mostra erro no campo e preserva nome/e-mail", async ({ page, browser }) => {
+  test("duplicate e-mail shows a field error and preserves name/e-mail", async ({ page, browser }) => {
     const email = unique();
     await register(page, "Bia", email);
     await expect(page).toHaveURL(/\/diario$/);
@@ -42,7 +42,7 @@ test.describe("US1 — criar conta", () => {
     await fresh.close();
   });
 
-  test("dados inválidos mostram erros por campo sem chamar a API", async ({ page }) => {
+  test("invalid data shows per-field errors without calling the API", async ({ page }) => {
     const calls: string[] = [];
     page.on("request", (request) => calls.push(request.url()));
 
@@ -56,7 +56,7 @@ test.describe("US1 — criar conta", () => {
   });
 });
 
-test.describe("US2 — entrar e área logada", () => {
+test.describe("US2 — sign in and signed-in area", () => {
   let email: string;
 
   test.beforeAll(async ({ browser }) => {
@@ -67,12 +67,12 @@ test.describe("US2 — entrar e área logada", () => {
     await page.close();
   });
 
-  test("sem sessão, /diario redireciona para /entrar?next=/diario", async ({ page }) => {
+  test("without a session, /diario redirects to /entrar?next=/diario", async ({ page }) => {
     await page.goto("/diario");
     await expect(page).toHaveURL(/\/entrar\?next=%2Fdiario$/);
   });
 
-  test("credenciais erradas e e-mail inexistente dão a mesma mensagem", async ({ page }) => {
+  test("wrong credentials and unknown e-mail give the same message", async ({ page }) => {
     await page.goto("/entrar");
     await login(page, email, "senha-errada-123");
     await expect(page.getByRole("alert").filter({ hasText: "E-mail" })).toHaveText("E-mail ou senha inválidos.");
@@ -82,7 +82,7 @@ test.describe("US2 — entrar e área logada", () => {
     await expect(page.getByRole("alert").filter({ hasText: "E-mail" })).toHaveText("E-mail ou senha inválidos.");
   });
 
-  test("login volta para a página pedida e tokens ficam em cookies httpOnly", async ({ page, context }) => {
+  test("login returns to the requested page and tokens live in httpOnly cookies", async ({ page, context }) => {
     await page.goto("/diario");
     await login(page, email);
     await expect(page).toHaveURL(/\/diario$/);
@@ -98,7 +98,7 @@ test.describe("US2 — entrar e área logada", () => {
     expect(await page.evaluate(() => document.cookie)).not.toMatch(/dy_/);
   });
 
-  test("logado, /entrar e /cadastro mandam para /diario", async ({ page }) => {
+  test("when signed in, /entrar and /cadastro redirect to /diario", async ({ page }) => {
     await page.goto("/entrar");
     await login(page, email);
     await expect(page).toHaveURL(/\/diario$/);
@@ -109,15 +109,15 @@ test.describe("US2 — entrar e área logada", () => {
     await expect(page).toHaveURL(/\/diario$/);
   });
 
-  test("next externo é ignorado (sem open redirect)", async ({ page }) => {
+  test("external next is ignored (no open redirect)", async ({ page }) => {
     await page.goto("/entrar?next=//evil.example.com");
     await login(page, email);
     await expect(page).toHaveURL(/localhost:3100\/diario$/);
   });
 });
 
-test.describe("US3 — sessão contínua e sair", () => {
-  test("access expirado é renovado via refresh (rotação)", async ({ page, context }) => {
+test.describe("US3 — continuous session and sign out", () => {
+  test("expired access token is renewed via refresh (rotation)", async ({ page, context }) => {
     await register(page, "Duda", unique());
     await expect(page).toHaveURL(/\/diario$/);
 
@@ -133,7 +133,7 @@ test.describe("US3 — sessão contínua e sair", () => {
     expect(after.find((c) => c.name === "dy_refresh")!.value).not.toBe(before);
   });
 
-  test("refresh inválido manda para /entrar", async ({ page, context }) => {
+  test("invalid refresh token redirects to /entrar", async ({ page, context }) => {
     await context.addCookies([
       { name: "dy_refresh", value: `${"0".repeat(16)}.${"0".repeat(64)}`, domain: "localhost", path: "/", httpOnly: true, sameSite: "Lax" },
     ]);
@@ -141,7 +141,7 @@ test.describe("US3 — sessão contínua e sair", () => {
     await expect(page).toHaveURL(/\/entrar\?next=%2Fdiario$/);
   });
 
-  test("sair encerra a sessão na API e apaga os cookies", async ({ page, context }) => {
+  test("signing out ends the API session and clears the cookies", async ({ page, context }) => {
     await register(page, "Eva", unique());
     await expect(page).toHaveURL(/\/diario$/);
     const refresh = (await context.cookies()).find((c) => c.name === "dy_refresh")!.value;

@@ -1,10 +1,8 @@
 <?php
 
-namespace DearYou\Auth;
+namespace DearYou\Modules\Auth\Infra\Persistence;
 
 
-use function mb_strtolower;
-use function trim;
 use DateTimeInterface;
 use SensitiveParameter;
 
@@ -14,23 +12,24 @@ use Bootgly\ADI\Databases\SQL\Builder\Identifier;
 use Bootgly\ADI\Databases\SQL\Transaction;
 use Bootgly\API\Security\Password;
 use Bootgly\API\Security\Users;
-use DearYou\Models\User;
+use DearYou\Modules\Auth\Domain\Account;
+use DearYou\Modules\Auth\Domain\Ports\Accounts as AccountsPort;
+use DearYou\Modules\Auth\Infra\Persistence\Models\User;
 
 
 /**
- * Account registry — enrollment, credential verification and profile lookup.
+ * PostgreSQL account repository.
  *
- * Wraps the native `Bootgly\API\Security\Users` credential store (Argon2id,
- * uniform timing, rehash-on-verify) and adds the Dear You profile columns.
- * Transport-agnostic: never receives Request/Response.
+ * Credentials go through the native `Bootgly\API\Security\Users` store
+ * (Argon2id, uniform timing, rehash-on-verify); profile columns through the ORM.
  */
-class Accounts
+final class Accounts implements AccountsPort
 {
    // * Config
-   public private(set) SQL|Transaction $Database;
+   private SQL|Transaction $Database;
 
    // * Data
-   protected Users $Users;
+   private Users $Users;
 
 
    public function __construct (SQL|Transaction $Database, Password $Password = new Password)
@@ -42,25 +41,8 @@ class Accounts
       $this->Users = new Users($Database, $Password);
    }
 
-   /**
-    * Normalize an e-mail for storage and lookup (trim + lowercase).
-    */
-   public static function normalize (string $email): string
+   public function enroll (string $name, string $email, #[SensitiveParameter] string $password): null|Account
    {
-      // :
-      return mb_strtolower(trim($email));
-   }
-
-   /**
-    * Enroll a new account.
-    *
-    * @return null|Account `null` when the e-mail is already registered.
-    */
-   public function register (string $name, string $email, #[SensitiveParameter] string $password): null|Account
-   {
-      $email = self::normalize($email);
-      $name = trim($name);
-
       // @ Credentials — the unique e-mail index is the only duplicate gate
       $id = $this->Users->enroll($email, $password);
       // ?
@@ -81,12 +63,9 @@ class Accounts
       return $this->find($id);
    }
 
-   /**
-    * Verify credentials (uniform answer for unknown e-mail and wrong password).
-    */
-   public function authenticate (string $email, #[SensitiveParameter] string $password): null|Account
+   public function verify (string $email, #[SensitiveParameter] string $password): null|Account
    {
-      $Identity = $this->Users->verify(self::normalize($email), $password);
+      $Identity = $this->Users->verify($email, $password);
       // ?
       if ($Identity === null) {
          return null;
@@ -96,9 +75,6 @@ class Accounts
       return $this->find($Identity->id);
    }
 
-   /**
-    * Look up an account by id.
-    */
    public function find (string $id): null|Account
    {
       $Repository = $this->Database->map(User::class);

@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Dear You API — Auth
   version: 1.0.0
-  description: Módulo de autenticação (spec 001-user-auth). Erros em RFC 9457 (application/problem+json).
+  description: Authentication module (spec 001-user-auth). Errors in RFC 9457 (application/problem+json).
 servers:
   - url: http://localhost:8787
     description: docker compose (local)
@@ -18,7 +18,7 @@ paths:
               schema: { type: object, properties: { status: { type: string, const: ok } } }
   /v1/auth/register:
     post:
-      summary: Cria conta e abre a primeira sessão
+      summary: Creates an account and opens the first session
       requestBody:
         required: true
         content:
@@ -26,16 +26,16 @@ paths:
             schema: { $ref: "#/components/schemas/RegisterRequest" }
       responses:
         "201":
-          description: Conta criada
+          description: Account created
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AuthResponse" }
         "409": { $ref: "#/components/responses/Problem", description: email_taken }
         "422": { $ref: "#/components/responses/ValidationProblem" }
-        "429": { description: Rate limit (20 / 10 min por IP) }
+        "429": { description: Rate limit (20 / 10 min per IP) }
   /v1/auth/login:
     post:
-      summary: Autentica por e-mail e senha
+      summary: Authenticates by e-mail and password
       requestBody:
         required: true
         content:
@@ -43,16 +43,16 @@ paths:
             schema: { $ref: "#/components/schemas/LoginRequest" }
       responses:
         "200":
-          description: Autenticado
+          description: Authenticated
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AuthResponse" }
-        "401": { $ref: "#/components/responses/Problem", description: invalid_credentials (uniforme) }
+        "401": { $ref: "#/components/responses/Problem", description: invalid_credentials (uniform) }
         "422": { $ref: "#/components/responses/ValidationProblem" }
-        "429": { description: Rate limit (10 / min por IP) }
+        "429": { description: Rate limit (10 / min per IP) }
   /v1/auth/refresh:
     post:
-      summary: Rotaciona o refresh token
+      summary: Rotates the refresh token
       requestBody:
         required: true
         content:
@@ -60,33 +60,33 @@ paths:
             schema: { $ref: "#/components/schemas/RefreshRequest" }
       responses:
         "200":
-          description: Novo par de tokens
+          description: New token pair
           content:
             application/json:
               schema:
                 type: object
                 required: [tokens]
                 properties: { tokens: { $ref: "#/components/schemas/Tokens" } }
-        "401": { $ref: "#/components/responses/Problem", description: "invalid_refresh_token | refresh_token_reused (todas as sessões revogadas)" }
+        "401": { $ref: "#/components/responses/Problem", description: "invalid_refresh_token | refresh_token_reused (all sessions revoked)" }
         "422": { $ref: "#/components/responses/ValidationProblem" }
   /v1/auth/logout:
     post:
-      summary: Encerra a sessão do dispositivo (idempotente)
+      summary: Ends the device session (idempotent)
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/RefreshRequest" }
       responses:
-        "204": { description: Sessão encerrada }
+        "204": { description: Session ended }
         "422": { $ref: "#/components/responses/ValidationProblem" }
   /v1/auth/me:
     get:
-      summary: Perfil da conta autenticada
+      summary: Profile of the authenticated account
       security: [{ bearer: [] }]
       responses:
         "200":
-          description: Perfil
+          description: Profile
           content:
             application/json:
               schema:
@@ -160,7 +160,7 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
     ValidationProblem:
-      description: validation_failed com errors por campo
+      description: validation_failed with per-field errors
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }

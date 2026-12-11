@@ -1,37 +1,37 @@
-# Research: Autenticação de usuários
+# Research: User authentication
 
-## R1 — Onde rodar o Bootgly no macOS
-- **Decisão**: imagem oficial `bootgly/bootgly.kit:1.4.17` via Docker Compose, montando `apps/api` em
-  `/bootgly/projects/DearYou` e um registry próprio (`infra/bootgly/Bootgly.projects.php`, read-only).
-- **Racional**: servidores Bootgly exigem Linux (`pcntl`/`posix`); o kit traz framework + plataforma Web
-  pinados numa tag. O projeto foi gerado com `bootgly projects create DearYou --interfaces=WPI`.
-- **Alternativas**: instalar o kit no host (`curl bootgly.com/install`) — servidor não roda no macOS.
+## R1 — Where to run Bootgly on macOS
+- **Decision**: official image `bootgly/bootgly.kit:1.4.17` via Docker Compose, mounting `apps/api` at
+  `/bootgly/projects/DearYou` plus a dedicated registry (`infra/bootgly/Bootgly.projects.php`, read-only).
+- **Rationale**: Bootgly servers require Linux (`pcntl`/`posix`); the kit ships the framework + Web platform
+  pinned to a tag. The project was generated with `bootgly projects create DearYou --interfaces=WPI`.
+- **Alternatives**: installing the kit on the host (`curl bootgly.com/install`) — the server does not run on macOS.
 
-## R2 — Modelo de sessão
-- **Decisão**: JWT HS256 curto (15 min) + refresh token opaco rotativo no store `Bootgly\API\Security\Tokens\Trust`.
-- **Racional**: front-end Next.js e futuro WhatsApp/mobile precisam de bearer tokens; `Trust` entrega
-  rotação atômica (compare-and-set do digest), janela de 5 s para retries benignos e detecção de roubo com
-  revogação total — tudo nativo.
-- **Alternativas**: sessão por cookie (`Session` guard) — acopla a API ao browser; JWT longo sem refresh —
-  sem revogação.
+## R2 — Session model
+- **Decision**: short JWT HS256 (15 min) + opaque rotating refresh token in the `Bootgly\API\Security\Tokens\Trust` store.
+- **Rationale**: the Next.js front end and future WhatsApp/mobile clients need bearer tokens; `Trust` provides
+  atomic rotation (compare-and-set on the digest), a 5 s window for benign retries and theft detection with
+  full revocation — all native.
+- **Alternatives**: cookie session (`Session` guard) — couples the API to the browser; long-lived JWT without
+  refresh — no revocation.
 
-## R3 — Credenciais
-- **Decisão**: `Bootgly\API\Security\Users` + `Password` (Argon2id m=64MiB t=4).
-- **Racional**: timing uniforme com hash-isca para e-mails desconhecidos, rehash-on-verify, detecção de
-  duplicidade pelo índice único (sem race read-then-write), savepoint dentro de transação.
-- **Nota**: o store não conhece `name`; `Accounts::register` grava o nome na mesma transação.
+## R3 — Credentials
+- **Decision**: `Bootgly\API\Security\Users` + `Password` (Argon2id m=64MiB t=4).
+- **Rationale**: uniform timing with a decoy hash for unknown e-mails, rehash-on-verify, duplicate detection via
+  the unique index (no read-then-write race), savepoint inside the transaction.
+- **Note**: the store does not know about `name`; `Accounts::register` writes the name in the same transaction.
 
-## R4 — Formato de erro
-- **Decisão**: RFC 9457 via `Web\API\Problem` + middleware `Web\API\Problems`, com extensão `code` estável e
-  `errors` por campo em 422.
+## R4 — Error format
+- **Decision**: RFC 9457 via `Web\API\Problem` + the `Web\API\Problems` middleware, with a stable `code`
+  extension and per-field `errors` on 422.
 
-## R5 — Banco de testes
-- **Decisão**: E2E contra PostgreSQL real em `dearyou_test` (criado pelo init do container), schema recriado
-  (`DROP SCHEMA public CASCADE`) + migrations a cada execução; o autoboot recusa qualquer outro `DB_NAME`.
-- **Alternativas**: SQLite temporário (como o Demo/Auth) — divergiria do dialeto de produção.
+## R5 — Test database
+- **Decision**: E2E against real PostgreSQL in `dearyou_test` (created by the container init), schema recreated
+  (`DROP SCHEMA public CASCADE`) + migrations on every run; the autoboot refuses any other `DB_NAME`.
+- **Alternatives**: temporary SQLite (like Demo/Auth) — would diverge from the production dialect.
 
-## R6 — Achados do Bootgly durante o spike
-- JIT no AArch64 limita `opcache.jit_buffer_size` a 128M: a imagem avisa a cada comando → override em
+## R6 — Bootgly findings during the spike
+- JIT on AArch64 caps `opcache.jit_buffer_size` at 128M: the image warns on every command → override in
   `infra/php/zzz-dearyou.ini`.
-- `Minimum()` trata strings numéricas como números → limites de tamanho via `Regex('/\A.{m,n}\z/su')`
-  (mesma solução do Demo/Auth).
+- `Minimum()` treats numeric strings as numbers → length limits via `Regex('/\A.{m,n}\z/su')`
+  (same workaround as Demo/Auth).

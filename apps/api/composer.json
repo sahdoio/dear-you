@@ -1,0 +1,12 @@
+{
+  "name": "dear-you/api",
+  "description": "Dear You — agentic diary JSON API (Bootgly project)",
+  "license": "proprietary",
+  "minimum-stability": "stable",
+  "require": {},
+  "autoload": {
+    "psr-4": {
+      "DearYou\\Modules\\": "modules/"
+    }
+  }
+}

@@ -1,19 +1,19 @@
-# Quickstart: Autenticação de usuários
+# Quickstart: User authentication
 
 ```bash
 cp .env.example .env
 sed -i '' "s/^AUTH_JWT_SECRET=$/AUTH_JWT_SECRET=$(openssl rand -hex 32)/" .env   # macOS sed
-docker compose up -d                     # Postgres + API (migrations no start) → http://localhost:8787
+docker compose up -d                     # Postgres + API (migrations on start) → http://localhost:8787
 ```
 
-## Testar
+## Testing
 
 ```bash
-docker compose run --rm api-test                         # suíte nativa Bootgly (Unit + E2E)
-cd bruno/dear-you && npx @usebruno/cli run --env local   # coleção Bruno
+docker compose run --rm api-test                         # native Bootgly suite (Unit + E2E)
+cd bruno/dear-you && npx @usebruno/cli run --env local   # Bruno collection
 ```
 
-## Fluxo manual
+## Manual flow
 
 ```bash
 curl -s localhost:8787/v1/auth/register -H 'Content-Type: application/json' \

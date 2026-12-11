@@ -4,14 +4,14 @@
 
 ## Summary
 
-Move `apps/api` from `Auth/ + Controllers/ + Models/ + Resources/` to `modules/Auth/{Domain,App,Infra}` plus
+Move `backend` from `Auth/ + Controllers/ + Models/ + Resources/` to `modules/Auth/{Domain,App,Infra}` plus
 `modules/Shared/`. Introduce `Accounts` and `Tokens` ports, five use cases returning domain values or a
 `Failure` enum, and a per-module `Container` that opens the transaction, wires adapters and runs a use case.
 
 ## Target Structure
 
 ```text
-apps/api/modules/
+backend/modules/
 ├── Shared/App/Http/Controller.php      # parse, validate (422), fail() → RFC 9457 problem
 └── Auth/
     ├── Domain/

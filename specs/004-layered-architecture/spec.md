@@ -43,7 +43,7 @@ A developer can unit-test every auth use case with in-memory port fakes — no d
 
 ## Requirements *(mandatory)*
 
-- **FR-001**: Code lives in `apps/api/modules/<Module>/{Domain,App,Infra}`; shared code in `modules/Shared/`.
+- **FR-001**: Code lives in `backend/modules/<Module>/{Domain,App,Infra}`; shared code in `modules/Shared/`.
 - **FR-002**: Auth business rules live in use cases (`modules/Auth/App/UseCases/`), one class each with a single
   public `execute()`.
 - **FR-003**: Only use cases access persistence/security stores, through ports declared in

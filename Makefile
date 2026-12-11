@@ -1,5 +1,5 @@
 # Variables
-DC=docker compose --file docker-compose.yml
+DC=docker compose --file docker/docker-compose.yml --env-file .env
 PROJECT=DearYou
 
 -include .env
@@ -67,7 +67,7 @@ urls: ## Show the local URLs and the dev user
 ps: ## List the containers
 	$(DC) ps
 
-setup: ## Regenerate the Composer autoload (PSR-4 for apps/api/modules)
+setup: ## Regenerate the Composer autoload (PSR-4 for backend/modules)
 	$(DC) run --rm composer
 
 npm-install: ## Reinstall the web app Node dependencies from the lockfile (inside the container)
@@ -98,7 +98,7 @@ test-web: ## Run the web unit tests (Vitest)
 	$(DC) run --rm --no-deps web npm test
 
 test-e2e: ## Run the web E2E tests (Playwright, on the host, against the running API)
-	cd apps/web && npm run test:e2e -- $(ARGS)
+	cd frontend && npm run test:e2e -- $(ARGS)
 
 test-bruno: ## Run the Bruno collection against the running API
 	cd bruno/dear-you && npx --yes @usebruno/cli run --env local

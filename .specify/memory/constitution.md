@@ -1,7 +1,7 @@
 # Dear You Constitution
 
 Dear You is an agentic diary: an AI agent that talks with a person, organizes their entries and gives back
-insights about themselves. This constitution governs every feature of the monorepo (`apps/api`, `apps/web`).
+insights about themselves. This constitution governs every feature of the monorepo (`backend`, `frontend`).
 
 ## Core Principles
 
@@ -27,7 +27,7 @@ When in doubt, collect less.
 ### IV. Modular Clean Architecture with Use Cases (NON-NEGOTIABLE)
 
 The API follows a pragmatic Clean Architecture / ports-and-adapters layout, **organized in modules**
-(`apps/api/modules/<Module>/`, namespace `DearYou\Modules\<Module>` via Composer PSR-4), each with three layers — **Domain**, **App** and **Infra**. Modules are not
+(`backend/modules/<Module>/`, namespace `DearYou\Modules\<Module>` via Composer PSR-4), each with three layers — **Domain**, **App** and **Infra**. Modules are not
 strict DDD bounded contexts: some coupling between them is accepted, but it stays explicit and small.
 
 - **Use cases (action pattern) own the business rules.** One class per use case under
@@ -49,7 +49,7 @@ strict DDD bounded contexts: some coupling between them is accepted, but it stay
 The API uses Bootgly the canonical way: the `bootgly/bootgly.kit` image, `HTTP_Server_CLI` through `Web\App`,
 native ORM/migrations/validation/security, and the native test suite (`bootgly test`). A third-party package
 that competes with a native component needs a justification in `plan.md`. The kit rules
-(`projects/.agents/rules/`) apply to `apps/api`.
+(`projects/.agents/rules/`) apply to `backend`.
 
 ### VI. Contract First, Tested in Two Layers
 
@@ -64,8 +64,9 @@ YAGNI. Extra complexity is recorded under *Complexity Tracking* in the plan.
 
 ## Stack and Constraints
 
-- Monorepo: `apps/api` (Bootgly 1.4.x, PHP 8.4), `apps/web` (Next.js + React + TypeScript), `specs/`,
-  `bruno/`, `docker-compose.yml` at the root.
+- Monorepo with isolated top-level folders: `backend/` (the Bootgly project only — Bootgly 1.4.x, PHP 8.4; the
+  framework comes from the kit image), `frontend/` (Next.js + React + TypeScript), `docker/` (compose file and
+  infrastructure), `docs/` (documentation), plus `specs/` and `bruno/`. The root `Makefile` is the entry point.
 - Database: PostgreSQL 17. Local runs always go through Docker Compose (Bootgly servers require Linux).
 - API versioned by route prefix (`/v1/...`). JSON in `snake_case`.
 - AI (from M2): Claude through the project's own agent layer, behind a domain port.
@@ -83,4 +84,4 @@ This constitution prevails over other repository practices. Amendments require a
 explains why and bumps the version (SemVer: MAJOR removes/redefines a principle, MINOR adds one, PATCH
 clarifies). Every PR review checks compliance with principles I–VII.
 
-**Version**: 2.0.1 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-11
+**Version**: 2.0.2 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-11

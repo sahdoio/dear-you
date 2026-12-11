@@ -38,7 +38,7 @@ return new Suite(
    autoBoot: function (null|Suite $Suite = null): true {
       Display::show(Display::NONE);
 
-      $root = dirname(__DIR__, 2); // apps/api (projects/DearYou)
+      $root = dirname(__DIR__, 2); // backend (projects/DearYou)
 
       // ? Never run against the development/production database
       $name = (string) getenv('DB_NAME');

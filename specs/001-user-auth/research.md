@@ -1,8 +1,8 @@
 # Research: User authentication
 
 ## R1 — Where to run Bootgly on macOS
-- **Decision**: official image `bootgly/bootgly.kit:1.4.17` via Docker Compose, mounting `apps/api` at
-  `/bootgly/projects/DearYou` plus a dedicated registry (`infra/bootgly/Bootgly.projects.php`, read-only).
+- **Decision**: official image `bootgly/bootgly.kit:1.4.17` via Docker Compose, mounting `backend` at
+  `/bootgly/projects/DearYou` plus a dedicated registry (`docker/bootgly/Bootgly.projects.php`, read-only).
 - **Rationale**: Bootgly servers require Linux (`pcntl`/`posix`); the kit ships the framework + Web platform
   pinned to a tag. The project was generated with `bootgly projects create DearYou --interfaces=WPI`.
 - **Alternatives**: installing the kit on the host (`curl bootgly.com/install`) — the server does not run on macOS.
@@ -32,6 +32,6 @@
 
 ## R6 — Bootgly findings during the spike
 - JIT on AArch64 caps `opcache.jit_buffer_size` at 128M: the image warns on every command → override in
-  `infra/php/zzz-dearyou.ini`.
+  `docker/php/zzz-dearyou.ini`.
 - `Minimum()` treats numeric strings as numbers → length limits via `Regex('/\A.{m,n}\z/su')`
   (same workaround as Demo/Auth).

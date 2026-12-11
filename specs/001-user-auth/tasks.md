@@ -4,21 +4,21 @@
 **Tests**: mandatory (Constitution IV) — native Bootgly suite + Bruno.
 
 > Refactored to the layered layout in specs/004-layered-architecture. The paths below (`Auth/`, `Controllers/`,
-> `Models/`, `Resources/`) reflect the original implementation; they now live under `apps/api/modules/Auth/`
-> (`Domain/`, `App/UseCases/`, `App/Http/`, `Infra/`) and `apps/api/modules/Shared/App/Http/` — see
+> `Models/`, `Resources/`) reflect the original implementation; they now live under `backend/modules/Auth/`
+> (`Domain/`, `App/UseCases/`, `App/Http/`, `Infra/`) and `backend/modules/Shared/App/Http/` — see
 > [plan.md](./plan.md#source-code-repository-root).
 
 ## Phase 1: Setup
 
-- [x] T001 Generate the project with the kit: `bootgly projects create DearYou --interfaces=WPI` → `apps/api/`
-- [x] T002 [P] `docker-compose.yml` (db, api, api-test), `.env.example`, `infra/` (registry, init SQL, PHP ini)
+- [x] T001 Generate the project with the kit: `bootgly projects create DearYou --interfaces=WPI` → `backend/`
+- [x] T002 [P] `docker-compose.yml` (db, api, api-test), `.env.example`, `docker/` (registry, init SQL, PHP ini)
 - [x] T003 [P] Initialize Spec Kit (`specify init --integration claude`) and constitution v1.0.0
 
 ## Phase 2: Foundational
 
-- [x] T004 Configs `apps/api/configs/{app,auth,database}/*.Config.php` (secrets only via env)
-- [x] T005 Migrations `apps/api/database/migrations/20261211000000_create_users.php` and `…000100_create_trusts.php`
-- [x] T006 `apps/api/DearYou.Project.php`: `Web\App` with SecureHeaders, RequestId, CORS, BodyParser, Problems; boot fails without `AUTH_JWT_SECRET`
+- [x] T004 Configs `backend/configs/{app,auth,database}/*.Config.php` (secrets only via env)
+- [x] T005 Migrations `backend/database/migrations/20261211000000_create_users.php` and `…000100_create_trusts.php`
+- [x] T006 `backend/DearYou.Project.php`: `Web\App` with SecureHeaders, RequestId, CORS, BodyParser, Problems; boot fails without `AUTH_JWT_SECRET`
 - [x] T007 [P] `Controllers/Controller.php` (parse, validate → 422, fail → RFC 9457, JWT per worker)
 - [x] T008 [P] `Models/User.php`, `Resources/Users.php`
 - [x] T009 E2E suite: `tests/E2E/autoboot.php` (Modes::Test, port 8102, schema recreated in `dearyou_test`) + `fixtures/`
@@ -49,7 +49,7 @@
 - [x] T022 `bootgly lint check` clean; `bootgly test` 29/29; Bruno 15/15
 - [ ] T023 Automated rate limit test (429) with an isolated cache segment
 - [ ] T024 E-mail verification and password recovery (feature 002)
-- [x] T025 Front end: registration/login screens in `apps/web` consuming `contracts/openapi.yaml` (feature 003) → specs/003-web-auth
+- [x] T025 Front end: registration/login screens in `frontend` consuming `contracts/openapi.yaml` (feature 003) → specs/003-web-auth
 
 ## Dependencies
 

@@ -29,14 +29,14 @@ Playwright against `next start` + the `docker compose` API
 | --- | --- | --- |
 | I. Spec-Driven | ✅ | this directory |
 | II. Privacy | ✅ | httpOnly cookies, BFF, `document.cookie` test |
-| III. Native Bootgly | n/a | `apps/web`-only feature |
+| III. Native Bootgly | n/a | `frontend`-only feature |
 | IV. Contract + tests | ✅ | consumes contract 001; Vitest + Playwright |
 | V. Simplicity | ✅ | no auth/validation library; small pure modules |
 
 ## Project Structure
 
 ```text
-apps/web/
+frontend/
 ├── src/proxy.ts                    # route guard + transparent refresh
 ├── src/lib/api.ts                  # typed client (server)
 ├── src/lib/session.ts              # cookies (server-only)

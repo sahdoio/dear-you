@@ -1,20 +1,20 @@
-# Dear You — local stack
+# Dear You — local stack. Use the Makefile at the repository root (`make go`),
+# which runs: docker compose --file docker/docker-compose.yml --env-file .env
 #
-#   cp .env.example .env
-#   docker compose up -d            # db + api (migrations run on start)
-#   docker compose run --rm api-test  # API E2E suite (native Bootgly tests)
-#
-# The API is a Bootgly project (apps/api) served by the official kit image.
-# Bootgly servers need Linux (pcntl/posix): on macOS they always run here.
+# Paths are relative to this folder. The backend is a Bootgly project served by
+# the official kit image (Bootgly servers need Linux: on macOS they run here).
+
+# ! Fixed project name: keeps the existing volumes (database, node_modules)
+name: dear-you
 
 x-api: &api
   image: bootgly/bootgly.kit:1.4.17
   working_dir: /bootgly/projects/DearYou
-  env_file: .env
+  env_file: ../.env
   volumes:
-    - ./apps/api:/bootgly/projects/DearYou
-    - ./infra/bootgly/Bootgly.projects.php:/bootgly/projects/Bootgly.projects.php:ro
-    - ./infra/php/zzz-dearyou.ini:/usr/local/etc/php/conf.d/zzz-dearyou.ini:ro
+    - ../backend:/bootgly/projects/DearYou
+    - ./bootgly/Bootgly.projects.php:/bootgly/projects/Bootgly.projects.php:ro
+    - ./php/zzz-dearyou.ini:/usr/local/etc/php/conf.d/zzz-dearyou.ini:ro
   depends_on:
     db:
       condition: service_healthy
@@ -22,14 +22,14 @@ x-api: &api
       condition: service_completed_successfully
 
 services:
-  # One-shot: generates apps/api/vendor/autoload.php (PSR-4 for modules/).
+  # One-shot: generates backend/vendor/autoload.php (PSR-4 for modules/).
   # The Bootgly kit image ships no Composer; Bootgly loads the project's
   # vendor/autoload.php on boot when it exists.
   composer:
     image: composer:2
     working_dir: /app
     volumes:
-      - ./apps/api:/app
+      - ../backend:/app
     command: ["composer", "dump-autoload", "--no-interaction"]
 
   db:
@@ -42,7 +42,7 @@ services:
       - "${DB_PORT_HOST:-55432}:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
-      - ./infra/postgres:/docker-entrypoint-initdb.d:ro
+      - ./postgres:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-dearyou} -d ${DB_NAME:-dearyou}"]
       interval: 2s
@@ -70,7 +70,7 @@ services:
     entrypoint: ["bootgly"]
     command: ["test"]
 
-  # Next.js dev server (apps/web). node_modules and .next live in volumes so the
+  # Next.js dev server (frontend/). node_modules and .next live in volumes so the
   # Linux install never clashes with the host's (Playwright runs on the host).
   # Debian slim, not Alpine: esbuild's postinstall fails with ETXTBSY on Alpine.
   web:
@@ -83,7 +83,7 @@ services:
     ports:
       - "${WEB_PORT:-3000}:3000"
     volumes:
-      - ./apps/web:/app
+      - ../frontend:/app
       - web-node-modules:/app/node_modules
       - web-next:/app/.next
     depends_on:

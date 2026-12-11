@@ -8,12 +8,13 @@ WEB_PORT ?= 3000
 DB_USER ?= dearyou
 DB_NAME ?= dearyou
 DB_PORT_HOST ?= 55432
+SEED_USER_EMAIL ?= lucas@dearyou.local
 
 # Extra words after the target are passed through (e.g. `make test 1`)
 ARGS=$(wordlist 2, $(words $(MAKECMDGOALS)), $(MAKECMDGOALS))
 
 .PHONY: help go go-hard env up down restart wait urls ps setup npm-install sh sh-web db-sh \
-	db-migrate db-rollback test test-web test-e2e test-bruno test-all lint lint-web logs log log-web
+	db-migrate db-rollback db-seed test test-web test-e2e test-bruno test-all lint lint-web logs log log-web
 
 .DEFAULT_GOAL := help
 
@@ -26,18 +27,20 @@ help: ## Show this help
 %:
 	@:
 
-go: ## Start everything: .env, Composer autoload, Postgres, migrations, API and web
+go: ## Start everything: .env, Composer autoload, Postgres, migrations, dev user, API and web
 	@make env
 	make down
 	make up
 	make wait
+	make db-seed
 	@make urls
 
-go-hard: ## Full reset: drop the database and web volumes, then start from scratch
+go-hard: ## Full reset: drop the database and web volumes, then start from scratch (with the dev user)
 	@make env
 	$(DC) down --volumes --remove-orphans
 	make up
 	make wait
+	make db-seed
 	@make urls
 
 env: ## Create .env from .env.example with a generated JWT secret (if missing)
@@ -58,8 +61,8 @@ wait: ## Wait until the API and the web app answer (gives up after 3 minutes)
 	@printf "Waiting for the API "; for i in $$(seq 1 90); do curl -sf http://localhost:$(API_PORT)/health >/dev/null && printf " ok\n" && exit 0; printf "."; sleep 2; done; printf " timeout, see: make log\n"; exit 1
 	@printf "Waiting for the web app "; for i in $$(seq 1 90); do curl -sf -o /dev/null http://localhost:$(WEB_PORT) && printf " ok\n" && exit 0; test -n "$$($(DC) ps -q --status running web)" || { printf " web container stopped, see: make log-web\n"; exit 1; }; printf "."; sleep 2; done; printf " timeout, see: make log-web\n"; exit 1
 
-urls: ## Show the local URLs
-	@printf "\n  Web       http://localhost:$(WEB_PORT)\n  API       http://localhost:$(API_PORT)\n  Postgres  localhost:$(DB_PORT_HOST) ($(DB_USER)/$(DB_NAME))\n\n"
+urls: ## Show the local URLs and the dev user
+	@printf "\n  Web       http://localhost:$(WEB_PORT)\n  API       http://localhost:$(API_PORT)\n  Postgres  localhost:$(DB_PORT_HOST) ($(DB_USER)/$(DB_NAME))\n  Dev user  $(SEED_USER_EMAIL) (password: SEED_USER_PASSWORD in .env)\n\n"
 
 ps: ## List the containers
 	$(DC) ps
@@ -84,6 +87,9 @@ db-migrate: ## Run database migrations
 
 db-rollback: ## Roll back database migrations
 	$(DC) run --rm --entrypoint bootgly api project $(PROJECT) migrate down
+
+db-seed: ## Run the seeders (idempotent; creates the dev user from SEED_USER_* in .env)
+	$(DC) run --rm --entrypoint bootgly api project $(PROJECT) seed run
 
 test: ## Run the native Bootgly suite — Unit + E2E on dearyou_test (optional: suite number)
 	$(DC) run --rm api-test test $(ARGS)

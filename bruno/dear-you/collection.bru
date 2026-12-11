@@ -2,8 +2,10 @@ docs {
   # Dear You API
 
   Collection for the authentication module (spec `specs/001-user-auth`).
-  Run in order (Runner) — requests chain variables (`email`, `accessToken`, `refreshToken`).
+  The `Auth` folder runs in order (Runner) and chains variables (`email`, `accessToken`, `refreshToken`).
 
-  - `local` environment: the `docker compose up -d` stack (API at http://localhost:8787).
+  - Quick start: `make go` (seeds the dev user), then run **Dev user → 01 Login** — the tokens are
+    stored and every authenticated request works right away.
+  - `local` environment: the `make go` stack (API at http://localhost:8787).
   - CLI: `npx @usebruno/cli run --env local` from inside `bruno/dear-you`.
 }

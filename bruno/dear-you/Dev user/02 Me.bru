@@ -1,0 +1,23 @@
+meta {
+  name: 02 Me
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/v1/auth/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("200 + the dev user's profile", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.user.id).to.equal(bru.getVar("devUserId"));
+    expect(res.body.user.email).to.equal(bru.getEnvVar("devEmail"));
+  });
+}

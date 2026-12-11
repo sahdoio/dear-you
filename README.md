@@ -29,6 +29,11 @@ make go        # .env (with a generated JWT secret), Composer autoload, Postgres
 | API (Bootgly, container `api`) | http://localhost:8787 |
 | Postgres | localhost:55432 (`dearyou` / `dearyou`) |
 
+**Dev user** — `make go` runs the seeders (`make db-seed`, idempotent), so you can sign in right away on the
+web app and in Bruno (**Dev user → 01 Login** stores the tokens for every other request). Credentials:
+`SEED_USER_EMAIL` / `SEED_USER_PASSWORD` in `.env` (default `lucas@dearyou.local` / `segredo-forte-1`). The
+seeder goes through the `CreateAccount` use case and never runs with `APP_ENV=production`.
+
 `make` alone lists every target. The most used ones:
 
 ```bash
@@ -38,6 +43,7 @@ make restart      # restart the API (reload PHP code)
 make logs         # follow every container (make log = API, make log-web = web)
 make sh           # shell in the API container (make sh-web, make db-sh for psql)
 make db-migrate   # run migrations (make db-rollback to roll back)
+make db-seed      # create the dev user (idempotent)
 make setup        # regenerate the Composer autoload after adding a PSR-4 mapping
 ```
 

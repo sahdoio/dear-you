@@ -21,7 +21,7 @@ Requirements: Docker, Node 20+. (Bootgly servers require Linux — on macOS the 
 ```bash
 cp .env.example .env
 sed -i '' "s/^AUTH_JWT_SECRET=$/AUTH_JWT_SECRET=$(openssl rand -hex 32)/" .env   # Linux: sed -i
-docker compose up -d                 # Postgres + API at http://localhost:8787
+docker compose up -d                 # Composer autoload + Postgres + API at http://localhost:8787
 cd apps/web && npm install && npm run dev   # front end at http://localhost:3000
 ```
 

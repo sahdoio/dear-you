@@ -27,19 +27,19 @@ When in doubt, collect less.
 ### IV. Modular Clean Architecture with Use Cases (NON-NEGOTIABLE)
 
 The API follows a pragmatic Clean Architecture / ports-and-adapters layout, **organized in modules**
-(`apps/api/Modules/<Module>/`), each with three layers — **Domain**, **App** and **Infra**. Modules are not
+(`apps/api/modules/<Module>/`, namespace `DearYou\Modules\<Module>` via Composer PSR-4), each with three layers — **Domain**, **App** and **Infra**. Modules are not
 strict DDD bounded contexts: some coupling between them is accepted, but it stays explicit and small.
 
 - **Use cases (action pattern) own the business rules.** One class per use case under
-  `Modules/<Module>/App/UseCases/`, with a single public `execute()` method. The domain is intentionally
+  `modules/<Module>/App/UseCases/`, with a single public `execute()` method. The domain is intentionally
   anemic: entities and value objects carry data; small domain classes are allowed when they earn their place.
 - **Only use cases touch persistence and other resources**, and always through ports (interfaces) declared in
-  `Modules/<Module>/Domain/Ports/`. Implementations (adapters) live in `Modules/<Module>/Infra/`. Inside a
+  `modules/<Module>/Domain/Ports/`. Implementations (adapters) live in `modules/<Module>/Infra/`. Inside a
   module, dependencies point inward: `Infra → App → Domain`; `Domain` depends on no other layer.
-- **Delivery is thin.** Controllers (`Modules/<Module>/App/Http/`) parse and validate input, run one use case
+- **Delivery is thin.** Controllers (`modules/<Module>/App/Http/`) parse and validate input, run one use case
   and translate its result into HTTP. They never query a database or call an external service.
 - **Cross-module access** goes through the other module's `Domain` types, ports or use cases — never its
-  `Infra`. Code shared by every module lives in `Modules/Shared/` (same three layers).
+  `Infra`. Code shared by every module lives in `modules/Shared/` (same three layers).
 - **Framework coupling is accepted but contained.** Bootgly is used freely in `Infra/` and `App/Http/`;
   `Domain/` and `App/UseCases/` avoid Bootgly I/O (`ADI` databases, `WPI` HTTP) and may only use side-effect-free
   utilities. Decouple when it is cheap; do not build speculative abstractions.
@@ -83,4 +83,4 @@ This constitution prevails over other repository practices. Amendments require a
 explains why and bumps the version (SemVer: MAJOR removes/redefines a principle, MINOR adds one, PATCH
 clarifies). Every PR review checks compliance with principles I–VII.
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-11
+**Version**: 2.0.1 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-11

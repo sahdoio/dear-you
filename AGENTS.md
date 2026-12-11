@@ -8,7 +8,7 @@ The binding rules live in `.specify/memory/constitution.md`; this file is the op
 1. **English only.** Code, comments, docs, specs, commit messages and PR descriptions are written in English.
    Only end-user-facing product copy follows the product locale.
 2. **Spec-driven.** Every change starts in `specs/<###-name>/` (Spec Kit: specify → plan → tasks → implement).
-3. **Modular Clean Architecture with use cases** in `apps/api` (`Modules/<Module>/{Domain,App,Infra}`) — see below and the `dear-you-architecture` skill.
+3. **Modular Clean Architecture with use cases** in `apps/api` (`modules/<Module>/{Domain,App,Infra}`) — see below and the `dear-you-architecture` skill.
 4. **No secrets in git.** Secrets come from `.env` (gitignored) and environment variables only.
 
 ## API architecture (`apps/api`)
@@ -18,7 +18,7 @@ are not strict DDD bounded contexts — limited, explicit coupling between them 
 
 ```text
 apps/api/
-├── Modules/
+├── modules/
 │   ├── Shared/                    # cross-module kernel (same layers; e.g. App/Http/Controller base)
 │   └── <Module>/                  # e.g. Auth, Diary
 │       ├── Domain/                # entities and value objects (anemic), failure enums
@@ -30,6 +30,10 @@ apps/api/
 ├── router/  configs/  database/  tests/
 ```
 
+- `modules/` is lowercase on disk but the namespace stays `DearYou\Modules\…`: Composer PSR-4 maps it
+  (`apps/api/composer.json`). The kit image has no Composer, so the one-shot `composer` service in
+  `docker-compose.yml` runs `composer dump-autoload` before `api` / `api-test` start, and Bootgly loads
+  `vendor/autoload.php` on boot. Below `modules/`, folder names match the namespace exactly (PascalCase).
 - Inside a module, dependencies point inward: `Infra → App → Domain`. `Domain` imports no other layer.
 - **Only use cases access persistence or other resources**, and only through ports. Adapters live in `Infra/`.
 - Controllers parse and validate input, run one use case through the module's `Infra\Container` (which owns

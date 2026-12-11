@@ -18,8 +18,20 @@ x-api: &api
   depends_on:
     db:
       condition: service_healthy
+    composer:
+      condition: service_completed_successfully
 
 services:
+  # One-shot: generates apps/api/vendor/autoload.php (PSR-4 for modules/).
+  # The Bootgly kit image ships no Composer; Bootgly loads the project's
+  # vendor/autoload.php on boot when it exists.
+  composer:
+    image: composer:2
+    working_dir: /app
+    volumes:
+      - ./apps/api:/app
+    command: ["composer", "dump-autoload", "--no-interaction"]
+
   db:
     image: postgres:17-alpine
     environment:

@@ -4,8 +4,8 @@
 **Tests**: mandatory (Constitution IV) — native Bootgly suite + Bruno.
 
 > Refactored to the layered layout in specs/004-layered-architecture. The paths below (`Auth/`, `Controllers/`,
-> `Models/`, `Resources/`) reflect the original implementation; they now live under `apps/api/Modules/Auth/`
-> (`Domain/`, `App/UseCases/`, `App/Http/`, `Infra/`) and `apps/api/Modules/Shared/App/Http/` — see
+> `Models/`, `Resources/`) reflect the original implementation; they now live under `apps/api/modules/Auth/`
+> (`Domain/`, `App/UseCases/`, `App/Http/`, `Infra/`) and `apps/api/modules/Shared/App/Http/` — see
 > [plan.md](./plan.md#source-code-repository-root).
 
 ## Phase 1: Setup

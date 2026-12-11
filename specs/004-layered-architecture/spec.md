@@ -12,7 +12,7 @@ into infra."
 
 ## Context
 
-The 001-user-auth API grew as controllers + `Auth/` services + ORM models. Constitution v2.0.0 (principle IV)
+The 001-user-auth API grew as controllers + `Auth/` services + ORM models. Constitution v2.0.x (principle IV)
 now requires a modular Clean Architecture. This feature is a **behavior-preserving refactor**: no endpoint,
 payload, status code or error `code` changes.
 
@@ -43,11 +43,11 @@ A developer can unit-test every auth use case with in-memory port fakes — no d
 
 ## Requirements *(mandatory)*
 
-- **FR-001**: Code lives in `apps/api/Modules/<Module>/{Domain,App,Infra}`; shared code in `Modules/Shared/`.
-- **FR-002**: Auth business rules live in use cases (`Modules/Auth/App/UseCases/`), one class each with a single
+- **FR-001**: Code lives in `apps/api/modules/<Module>/{Domain,App,Infra}`; shared code in `modules/Shared/`.
+- **FR-002**: Auth business rules live in use cases (`modules/Auth/App/UseCases/`), one class each with a single
   public `execute()`.
 - **FR-003**: Only use cases access persistence/security stores, through ports declared in
-  `Modules/Auth/Domain/Ports/` and implemented in `Modules/Auth/Infra/`.
+  `modules/Auth/Domain/Ports/` and implemented in `modules/Auth/Infra/`.
 - **FR-004**: Controllers never touch the database; the module `Container` owns the transaction and wiring.
 - **FR-005**: Expected business outcomes are returned as `Failure` enum cases (not thrown), so that a refresh
   token reuse revocation commits before the 401 is sent.

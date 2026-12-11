@@ -66,7 +66,7 @@ Refactored to the layered layout in specs/004-layered-architecture.
 ```text
 apps/api/                      # Bootgly project "DearYou" (mounted at /bootgly/projects/DearYou)
 ├── DearYou.Project.php        # Web\App + JSON stack (SecureHeaders, RequestId, CORS, BodyParser, Problems)
-├── Modules/
+├── modules/
 │   ├── Shared/                    # cross-module kernel
 │   │   └── App/Http/              # Controller base (input parsing, validation, RFC 9457 problems)
 │   └── Auth/

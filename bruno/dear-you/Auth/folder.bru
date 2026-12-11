@@ -1,0 +1,20 @@
+meta {
+  name: Auth
+  seq: 3
+}
+
+docs {
+  End-to-end flow, meant to run in order: **01 Register** creates a fresh user and stores its
+  `email`, `userId` and tokens for the requests after it.
+
+  Any request can also run on its own: until 01 Register has run, the folder falls back to the
+  seeded dev user (`devEmail` / `devPassword` from the `local` environment).
+}
+
+script:pre-request {
+  // ? No registered user yet (request run on its own): use the seeded dev user
+  if (!bru.getVar("email")) {
+    bru.setVar("email", bru.getEnvVar("devEmail"));
+    bru.setVar("password", bru.getEnvVar("devPassword"));
+  }
+}

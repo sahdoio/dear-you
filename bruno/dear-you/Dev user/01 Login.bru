@@ -22,6 +22,10 @@ script:post-response {
     bru.setVar("accessToken", res.body.tokens.access_token);
     bru.setVar("refreshToken", res.body.tokens.refresh_token);
     bru.setVar("devUserId", res.body.user.id);
+    // ? The dev user becomes the current user for the Auth requests too
+    bru.setVar("userId", res.body.user.id);
+    bru.setVar("email", res.body.user.email);
+    bru.setVar("password", bru.getEnvVar("devPassword"));
   }
 }
 

@@ -6,7 +6,7 @@ user-invocable: true
 
 # Dear You architecture
 
-Binding source: `.specify/memory/constitution.md` (principles II and IV). This skill is the how-to.
+Binding source: `docs/constitution.md` (principles II and IV). This skill is the how-to.
 
 ## Language
 
@@ -50,7 +50,7 @@ Rules:
 
 ## Adding a feature — checklist
 
-1. Spec in `specs/<###-name>/` (English).
+1. Spec issue in the Dear You GitHub Project (English) — see the `dear-you-specs` skill.
 2. Pick the module (or create `modules/<Module>/` with `Domain/`, `App/`, `Infra/`).
 3. Domain types and failures in `Domain/`; ports in `Domain/Ports/`.
 4. Use case in `App/UseCases/<VerbNoun>.php` + unit test with in-memory fakes (`tests/Unit/`).

@@ -7,11 +7,11 @@ dear-you/
 ├── backend/        # Bootgly project "DearYou" — mounted into the kit image at /bootgly/projects/DearYou
 ├── frontend/       # Next.js app
 ├── docker/         # docker-compose.yml + bootgly/ (project registry), php/ (ini), postgres/ (init SQL)
-├── docs/           # this documentation
-├── specs/          # Spec Kit specs, one folder per feature
+├── docs/           # this documentation, constitution.md, openapi.yaml (API contract)
 ├── bruno/          # Bruno collection for the API
 ├── Makefile        # the entry point for every local task (make go)
-└── AGENTS.md, CLAUDE.md, .specify/   # agent rules, constitution, Spec Kit
+├── .github/        # issue template for specs
+└── AGENTS.md, CLAUDE.md, .claude/    # agent rules and skills
 ```
 
 `backend/` holds only the project: the framework comes from the official `bootgly/bootgly.kit` image, so
@@ -38,7 +38,7 @@ backend/
 - Expected business outcomes are returned as `Failure` enum cases, so side effects (e.g. revoking every session
   on refresh token reuse) commit before the error response.
 
-The binding rules are in the [constitution](../.specify/memory/constitution.md) (principle IV) and the
+The binding rules are in the [constitution](constitution.md) (principle IV) and the
 `dear-you-architecture` skill (`.claude/skills/`).
 
 ## Front end — BFF

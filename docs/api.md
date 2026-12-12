@@ -13,7 +13,7 @@ Base URL (local): http://localhost:8787. JSON in `snake_case`, versioned by rout
 | GET | `/v1/auth/me` | profile of the authenticated user (Bearer) |
 | GET | `/health` | healthcheck |
 
-Full contract: [`specs/001-user-auth/contracts/openapi.yaml`](../specs/001-user-auth/contracts/openapi.yaml).
+Full contract: [`openapi.yaml`](openapi.yaml). Spec: [Spec 001](https://github.com/sahdoio/dear-you/issues/6).
 
 ## Errors
 

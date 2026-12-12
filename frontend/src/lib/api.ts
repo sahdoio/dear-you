@@ -1,5 +1,5 @@
 /**
- * Typed client for the Dear You API — mirrors specs/001-user-auth/contracts/openapi.yaml.
+ * Typed client for the Dear You API — mirrors docs/openapi.yaml.
  * Server-side only (Server Actions, proxy, Server Components): tokens never reach the browser.
  */
 

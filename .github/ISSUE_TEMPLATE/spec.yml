@@ -1,0 +1,60 @@
+name: Feature spec
+description: Specify a feature (what and why), then its plan and tasks. The issue is the source of truth for the feature.
+title: "Spec ###: "
+labels: ["spec"]
+projects: ["sahdoio/9"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Everything in English. Replace `###` in the title with the next spec number.
+        Add `backend` and/or `frontend`. The PR that implements the spec closes this issue (`Closes #<n>`).
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: The problem and the outcome, in two or three sentences. No implementation details.
+    validations:
+      required: true
+  - type: textarea
+    id: stories
+    attributes:
+      label: User stories
+      description: One per story, with priority (P1, P2…) and Given/When/Then acceptance scenarios.
+      placeholder: |
+        ### US1 — <title> (P1)
+        As a <who>, I want <what>, so that <why>.
+
+        1. **Given** …, **When** …, **Then** …
+    validations:
+      required: true
+  - type: textarea
+    id: requirements
+    attributes:
+      label: Requirements
+      description: Testable functional requirements (FR-001…), edge cases and key entities.
+      placeholder: |
+        - **FR-001**: The system MUST …
+    validations:
+      required: true
+  - type: textarea
+    id: success
+    attributes:
+      label: Success criteria
+      description: Measurable outcomes (SC-001…).
+  - type: textarea
+    id: plan
+    attributes:
+      label: Implementation plan
+      description: |
+        Technical approach, affected modules and files, contract changes (docs/openapi.yaml),
+        data model and migrations, constitution check (docs/constitution.md) and complexity tracking.
+        Can be filled in after the spec is agreed.
+  - type: textarea
+    id: tasks
+    attributes:
+      label: Tasks
+      description: Ordered checklist (T001…), tests first. Tick them as the work lands.
+      placeholder: |
+        - [ ] T001 …
+        - [ ] T002 …

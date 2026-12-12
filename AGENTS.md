@@ -1,19 +1,21 @@
 # Dear You — Agent Guide
 
 Instructions for any coding agent working in this repository (Claude Code, Codex, Cursor, …).
-The binding rules live in `.specify/memory/constitution.md`; this file is the operational summary.
+The binding rules live in `docs/constitution.md`; this file is the operational summary.
 
 ## Repository layout
 
-`backend/` (Bootgly project only), `frontend/` (Next.js), `docker/` (compose + infra), `docs/` (guides),
-`specs/` (Spec Kit), `bruno/` (API collection). Keep each top-level folder self-contained: nothing in
-`backend/` imports from `frontend/` or vice versa; they only meet through the API contract in `specs/`.
+`backend/` (Bootgly project only), `frontend/` (Next.js), `docker/` (compose + infra), `docs/` (guides, constitution,
+OpenAPI contract), `bruno/` (API collection). Specs live in GitHub issues, not in the repository. Keep each top-level folder self-contained: nothing in
+`backend/` imports from `frontend/` or vice versa; they only meet through the API contract `docs/openapi.yaml`.
 
 ## Ground rules
 
 1. **English only.** Code, comments, docs, specs, commit messages and PR descriptions are written in English.
    Only end-user-facing product copy follows the product locale.
-2. **Spec-driven.** Every change starts in `specs/<###-name>/` (Spec Kit: specify → plan → tasks → implement).
+2. **Spec-driven on GitHub Projects.** Every feature starts as a `spec` issue (template *Feature spec*) in the
+   **Dear You** project (<https://github.com/users/sahdoio/projects/9>): spec → plan → tasks in the issue, branch
+   `###-short-name`, PR with `Closes #<issue>`. See the `dear-you-specs` skill for the `gh` commands.
 3. **Modular Clean Architecture with use cases** in `backend` (`modules/<Module>/{Domain,App,Infra}`) — see below and the `dear-you-architecture` skill.
 4. **No secrets in git.** Secrets come from `.env` (gitignored) and environment variables only.
 

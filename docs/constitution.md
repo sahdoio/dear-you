@@ -5,16 +5,17 @@ insights about themselves. This constitution governs every feature of the monore
 
 ## Core Principles
 
-### I. Spec-Driven (NON-NEGOTIABLE)
+### I. Spec-Driven on GitHub Projects (NON-NEGOTIABLE)
 
-Every feature starts in `specs/<###-name>/` through the Spec Kit flow: `spec.md` → `plan.md` (+ `research.md`,
-`data-model.md`, `contracts/`, `quickstart.md`) → `tasks.md` → implementation. Code without a spec does not
-reach `main`. A behavior change updates its spec in the same PR.
+Every feature starts as a `spec` issue in the **Dear You** GitHub Project (<https://github.com/users/sahdoio/projects/9>),
+created from the *Feature spec* issue template: specification (stories, requirements, success criteria) →
+implementation plan → tasks, all in the issue. The implementing PR closes the issue. Code without a spec does
+not reach `main`. A behavior change updates its spec issue (and `docs/openapi.yaml`) in the same cycle.
 
 ### II. English Only (NON-NEGOTIABLE)
 
 Everything written in this repository is in English: code (identifiers, comments, log and error messages),
-documentation, specs, plans, tasks, README files, agent instructions, commit messages and PR descriptions.
+documentation, spec issues, plans, tasks, README files, agent instructions, commit messages and PR descriptions.
 The only exception is end-user-facing product copy, which follows the product's locale.
 
 ### III. Privacy and Security by Default
@@ -48,35 +49,36 @@ strict DDD bounded contexts: some coupling between them is accepted, but it stay
 
 The API uses Bootgly the canonical way: the `bootgly/bootgly.kit` image, `HTTP_Server_CLI` through `Web\App`,
 native ORM/migrations/validation/security, and the native test suite (`bootgly test`). A third-party package
-that competes with a native component needs a justification in `plan.md`. The kit rules
+that competes with a native component needs a justification in the spec's implementation plan. The kit rules
 (`projects/.agents/rules/`) apply to `backend`.
 
 ### VI. Contract First, Tested in Two Layers
 
-Every endpoint has a contract in `specs/<feature>/contracts/` (OpenAPI). Every route has (a) an E2E case in the
+Every endpoint is described in the OpenAPI contract `docs/openapi.yaml`. Every route has (a) an E2E case in the
 native Bootgly suite and (b) a request in the Bruno collection (`bruno/`) with assertions. Use cases have unit
 tests with in-memory port fakes. Errors follow RFC 9457 (`application/problem+json`). Tests are green before
 merge.
 
 ### VII. Simplicity
 
-YAGNI. Extra complexity is recorded under *Complexity Tracking* in the plan.
+YAGNI. Extra complexity is justified in the spec issue's implementation plan.
 
 ## Stack and Constraints
 
 - Monorepo with isolated top-level folders: `backend/` (the Bootgly project only — Bootgly 1.4.x, PHP 8.4; the
   framework comes from the kit image), `frontend/` (Next.js + React + TypeScript), `docker/` (compose file and
-  infrastructure), `docs/` (documentation), plus `specs/` and `bruno/`. The root `Makefile` is the entry point.
+  infrastructure), `docs/` (documentation, constitution, OpenAPI contract) and `bruno/`. Specs live in GitHub issues. The root `Makefile` is the entry point.
 - Database: PostgreSQL 17. Local runs always go through Docker Compose (Bootgly servers require Linux).
 - API versioned by route prefix (`/v1/...`). JSON in `snake_case`.
 - AI (from M2): Claude through the project's own agent layer, behind a domain port.
 
 ## Development Workflow
 
-- One branch per feature named after its spec (`001-user-auth`); Conventional Commits, in English.
+- One branch per feature named after its spec (`005-short-name`); Conventional Commits, in English; the PR
+  says `Closes #<spec issue>`.
 - API definition of done: `bootgly lint check` clean, `bootgly test` green, Bruno collection green against the
-  compose stack, spec/tasks updated.
-- The front end only consumes contracts published in `specs/*/contracts/`.
+  compose stack, spec issue tasks ticked.
+- The front end only consumes what `docs/openapi.yaml` publishes.
 
 ## Governance
 
@@ -84,4 +86,4 @@ This constitution prevails over other repository practices. Amendments require a
 explains why and bumps the version (SemVer: MAJOR removes/redefines a principle, MINOR adds one, PATCH
 clarifies). Every PR review checks compliance with principles I–VII.
 
-**Version**: 2.0.2 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-11
+**Version**: 3.0.0 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-11

@@ -54,7 +54,15 @@ make test-bruno   # Bruno collection against the running API
 make test-e2e     # Playwright on the host against the running API
 ```
 
-## Feature flow (Spec Kit)
+## Feature flow (GitHub Projects)
 
-`/speckit-specify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-implement`. Specs live in
-[`specs/`](../specs); principles in [`.specify/memory/constitution.md`](../.specify/memory/constitution.md).
+Specs live in the [**Dear You** project](https://github.com/users/sahdoio/projects/9), one issue labeled `spec`
+per feature:
+
+1. Open an issue from the **Feature spec** template (title `Spec ###: <name>`): summary, user stories,
+   requirements, success criteria.
+2. Fill in the implementation plan and the task checklist in the same issue.
+3. Branch `###-short-name`, move the item to *In Progress*, tick tasks as they land.
+4. The PR says `Closes #<issue>`; merging moves the item to *Done*.
+
+Principles in [`constitution.md`](constitution.md); API contract in [`openapi.yaml`](openapi.yaml).

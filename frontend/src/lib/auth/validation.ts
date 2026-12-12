@@ -1,5 +1,5 @@
 /**
- * Field rules of specs/001-user-auth (contracts/openapi.yaml), in pt-BR.
+ * Field rules of spec 001 (sahdoio/dear-you#6) and docs/openapi.yaml, in pt-BR.
  * Mirrors the API so most mistakes never leave the server.
  */
 

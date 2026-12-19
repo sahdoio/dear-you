@@ -60,8 +60,8 @@ backend/
 
 ## Bootgly
 
-- `backend` is a Bootgly project mounted into the official kit image (`bootgly/bootgly.kit:1.4.17`) as
-  `projects/DearYou`. Kit rules: `docker compose run --rm --entrypoint sh api -c 'cat /bootgly/projects/.agents/rules/*.md'`.
+- `backend` is a Bootgly project mounted into the official kit image (`bootgly/bootgly.kit:1.5.1`) as
+  `projects/DearYou`. Kit rules: `docker compose run --rm --entrypoint sh api -c 'cat /bootgly/Bootgly/Bootgly/commands/templates/projects/.agents/rules/*.md'`.
 - Never guess Bootgly signatures: read the pinned source under `/bootgly/Bootgly/` in the image.
 - Commands run in the container: `docker compose run --rm --entrypoint bootgly api <cmd>`.
 - API definition of done: `make lint` clean, `make test` green, `make test-bruno` green.

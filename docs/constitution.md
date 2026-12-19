@@ -65,7 +65,7 @@ YAGNI. Extra complexity is justified in the spec issue's implementation plan.
 
 ## Stack and Constraints
 
-- Monorepo with isolated top-level folders: `backend/` (the Bootgly project only — Bootgly 1.4.x, PHP 8.4; the
+- Monorepo with isolated top-level folders: `backend/` (the Bootgly project only — Bootgly 1.5.x, PHP 8.5; the
   framework comes from the kit image), `frontend/` (Next.js + React + TypeScript), `docker/` (compose file and
   infrastructure), `docs/` (documentation, constitution, OpenAPI contract) and `bruno/`. Specs live in GitHub issues. The root `Makefile` is the entry point.
 - Database: PostgreSQL 17. Local runs always go through Docker Compose (Bootgly servers require Linux).

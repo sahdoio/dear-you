@@ -8,11 +8,15 @@
 name: dear-you
 
 x-api: &api
-  image: bootgly/bootgly.kit:1.4.17
+  image: bootgly/bootgly.kit:1.5.1
   working_dir: /bootgly/projects/DearYou
   env_file: ../.env
   volumes:
     - ../backend:/bootgly/projects/DearYou
+    # Bootgly 1.5+ runtime storage (sessions, logs, locks). A named volume, not
+    # the bind mount: the server hands storage/sessions to its demoted `bootgly`
+    # user, which a macOS bind mount cannot do.
+    - api-storage:/bootgly/projects/DearYou/storage
     - ./bootgly/Bootgly.projects.php:/bootgly/projects/Bootgly.projects.php:ro
     - ./php/zzz-dearyou.ini:/usr/local/etc/php/conf.d/zzz-dearyou.ini:ro
   depends_on:
@@ -91,6 +95,7 @@ services:
         condition: service_healthy
 
 volumes:
+  api-storage:
   db-data:
   web-node-modules:
   web-next:

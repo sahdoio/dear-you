@@ -3,3 +3,5 @@
 # Config environment files (secrets) — bound through Config `->bind(key: …)`
 configs/**/.env
 configs/**/.env.*
+# Bootgly runtime storage — mounted projects write it under projects/<Name>/storage/ (Bootgly 1.5+)
+/storage/

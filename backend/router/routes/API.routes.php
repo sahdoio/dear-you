@@ -17,6 +17,7 @@ use DearYou\Modules\Auth\Infra\Security\Keys;
 use DearYou\Modules\Shared\App\Http\Action;
 use DearYou\Modules\Shared\App\Http\Controller;
 use DearYou\Modules\Shared\Infra\Configs;
+use DearYou\Modules\Status\App\Http\Controllers\StatusController;
 
 
 // ! Built once per worker
@@ -39,6 +40,9 @@ return static function (Request $Request, Response $Response, Router $Router) us
          'version' => 'v1',
       ]);
    }, GET);
+
+   // * Status (v1)
+   yield $Router->route('/v1/status', new Action(StatusController::class, 'show'), GET);
 
    // * Auth (v1)
    yield $Router->route('/v1/auth/register', new Action(RegistrationsController::class, 'create'), POST, middlewares: [$RegisterLimit]);

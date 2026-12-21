@@ -57,6 +57,9 @@ public function show (Request $request, Response $response, Database $database, 
 | `Shared/Infra/Database` | `transact()` runs work in one transaction; adapters read the open one from `$Transaction`. |
 | `<Module>/Infra/Definitions` | Port → adapter bindings, registered in `Container::MODULES`. |
 
+`GET /v1/status` is the smallest complete example (`modules/Status`): it crosses every layer and reads the
+database clock, so a 200 proves that routing, injection and the database work.
+
 Only ports and constructors with scalar values need a definition. Bootgly has no container, and its
 `Web\API\Action` builds controllers with no arguments, so the project ships its own `Action`.
 

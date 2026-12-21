@@ -10,6 +10,7 @@ use Bootgly\ADI\Databases\SQL;
 use Bootgly\ADI\Databases\SQL\Transaction;
 use Bootgly\WPI\Nodes\HTTP_Server_CLI\Response\Resources\Database as Resource;
 use DearYou\Modules\Auth\Infra\Definitions as AuthDefinitions;
+use DearYou\Modules\Status\Infra\Definitions as StatusDefinitions;
 use DI\Container as DIContainer;
 
 
@@ -27,6 +28,7 @@ final class Container
     */
    private const array MODULES = [
       AuthDefinitions::class,
+      StatusDefinitions::class,
    ];
 
 

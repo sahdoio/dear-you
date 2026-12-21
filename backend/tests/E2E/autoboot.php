@@ -139,5 +139,6 @@ return new Suite(
       // HTTP surface
       '5.1-not-found',
       '5.2-cors-preflight',
+      '5.3-status',
    ]
 );

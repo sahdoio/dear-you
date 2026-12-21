@@ -16,6 +16,23 @@ paths:
           content:
             application/json:
               schema: { type: object, properties: { status: { type: string, const: ok } } }
+  /v1/status:
+    get:
+      summary: Checks that the API reaches its database
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, database]
+                properties:
+                  status: { type: string, const: ok }
+                  database:
+                    type: object
+                    required: [time]
+                    properties: { time: { type: string, format: date-time, description: Database clock (UTC) } }
   /v1/auth/register:
     post:
       summary: Creates an account and opens the first session

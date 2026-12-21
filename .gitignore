@@ -12,3 +12,7 @@ frontend/.next/
 .DS_Store
 .idea/
 .vscode/
+
+# Local Bootgly sources for IDE navigation
+/.bootgly-ide/
+/.bootgly-ide.tmp.*/

@@ -2,7 +2,7 @@
 
 > An agentic journal that talks with you.
 
-Dear You monorepo — API in [Bootgly](https://github.com/bootgly/bootgly) (PHP 8.4, native async HTTP
+Dear You monorepo — API in [Bootgly](https://github.com/bootgly/bootgly) (PHP 8.5, native async HTTP
 server) and a Next.js front end. Specs and planning live in the
 [Dear You GitHub Project](https://github.com/users/sahdoio/projects/9).
 

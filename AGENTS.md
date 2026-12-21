@@ -34,7 +34,7 @@ backend/
 │       ├── App/
 │       │   ├── UseCases/          # business rules — one class per use case, single public execute()
 │       │   └── Http/              # delivery: Controllers, Resources (presenters)
-│       └── Infra/                 # adapters implementing the module's ports + Container (composition root)
+│       └── Infra/                 # adapters implementing the module's ports
 ├── router/  configs/  database/  tests/
 ```
 
@@ -44,8 +44,10 @@ backend/
   `vendor/autoload.php` on boot. Below `modules/`, folder names match the namespace exactly (PascalCase).
 - Inside a module, dependencies point inward: `Infra → App → Domain`. `Domain` imports no other layer.
 - **Only use cases access persistence or other resources**, and only through ports. Adapters live in `Infra/`.
-- Controllers parse and validate input, run one use case through the module's `Infra\Container` (which owns
-  the transaction), and translate the result (domain value or failure enum) into HTTP / RFC 9457 problems.
+- End controller class names with `Controller` and match the filename (e.g. `SessionsController.php`).
+- Use lower camel case for controller parameters and local variables, including objects (`$request`, `$response`).
+- Controllers parse and validate input, instantiate and execute the concrete use case directly inside the
+  Bootgly transaction, then translate the result (domain value or failure enum) into HTTP / RFC 9457 problems.
 - Another module is reached through its `Domain` types, ports or use cases — never its `Infra`.
 - Bootgly coupling is fine in `Infra/` and `App/Http/`. `Domain/` and `App/UseCases/` avoid Bootgly I/O
   (`Bootgly\ADI\Databases`, `Bootgly\WPI`); side-effect-free utilities are acceptable.
@@ -60,8 +62,8 @@ backend/
 
 ## Bootgly
 
-- `backend` is a Bootgly project mounted into the official kit image (`bootgly/bootgly.kit:1.4.17`) as
-  `projects/DearYou`. Kit rules: `docker compose run --rm --entrypoint sh api -c 'cat /bootgly/projects/.agents/rules/*.md'`.
+- `backend` is a Bootgly project mounted into the official kit image (`bootgly/bootgly.kit:1.5.4`) as
+  `projects/DearYou`. Kit rules: `docker compose run --rm --entrypoint sh api -c 'cat /bootgly/Bootgly/Bootgly/commands/templates/projects/.agents/rules/*.md'`.
 - Never guess Bootgly signatures: read the pinned source under `/bootgly/Bootgly/` in the image.
 - Commands run in the container: `docker compose run --rm --entrypoint bootgly api <cmd>`.
 - API definition of done: `make lint` clean, `make test` green, `make test-bruno` green.

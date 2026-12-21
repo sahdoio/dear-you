@@ -5,6 +5,7 @@ namespace DearYou\Modules\Auth\App\Http\Controllers;
 
 use function trim;
 
+use Bootgly\ADI\Databases\SQL\Transaction;
 use Bootgly\ADI\Validators\Email;
 use Bootgly\ADI\Validators\Regex;
 use Bootgly\ADI\Validators\Required;
@@ -15,18 +16,19 @@ use DearYou\Modules\Auth\App\Http\Resources\Users;
 use DearYou\Modules\Auth\App\UseCases\RegisterAccount;
 use DearYou\Modules\Auth\Domain\Account;
 use DearYou\Modules\Auth\Domain\Failure;
-use DearYou\Modules\Auth\Infra\Container;
+use DearYou\Modules\Auth\Infra\Persistence\Accounts;
+use DearYou\Modules\Auth\Infra\Security\Tokens;
 use DearYou\Modules\Shared\App\Http\Controller;
 
 
-class Registrations extends Controller
+class RegistrationsController extends Controller
 {
    /**
     * POST /v1/auth/register — enroll an account and open its first session.
     */
-   public function create (Request $Request, Response $Response): Response
+   public function create (Request $request, Response $response): Response
    {
-      $input = $this->parse($Request, ['name', 'email', 'password']);
+      $input = $this->parse($request, ['name', 'email', 'password']);
       $input['name'] = trim($input['name']);
       $input['email'] = Account::normalize($input['email']);
 
@@ -38,19 +40,21 @@ class Registrations extends Controller
       ]);
 
       // :
-      return $Response->defer(function (Response $Response) use ($input): void {
-         $Result = new Container($Response->Database)->run(
-            RegisterAccount::class,
-            static fn (RegisterAccount $UseCase) => $UseCase->execute($input['name'], $input['email'], $input['password'])
+      return $response->defer(function (Response $response) use ($input): void {
+         $result = $response->Database->transact(
+            static fn (Transaction $transaction) => new RegisterAccount(
+               new Accounts($transaction),
+               Tokens::load($transaction)
+            )->execute($input['name'], $input['email'], $input['password'])
          );
          // ?
-         if ($Result instanceof Failure) {
-            throw Failures::translate($Result);
+         if ($result instanceof Failure) {
+            throw Failures::translate($result);
          }
 
-         $Response->code(201)->JSON->send([
-            'user' => new Users()->transform($Result->Account),
-            'tokens' => $Result->Grant->export(),
+         $response->code(201)->JSON->send([
+            'user' => new Users()->transform($result->Account),
+            'tokens' => $result->Grant->export(),
          ]);
       });
    }

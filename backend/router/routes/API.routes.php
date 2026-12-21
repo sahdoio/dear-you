@@ -7,11 +7,11 @@ use Bootgly\WPI\Nodes\HTTP_Server_CLI\Router;
 use Bootgly\WPI\Nodes\HTTP_Server_CLI\Router\Middlewares\Authenticating;
 use Bootgly\WPI\Nodes\HTTP_Server_CLI\Router\Middlewares\Authentication;
 use Bootgly\WPI\Nodes\HTTP_Server_CLI\Router\Middlewares\Authentication\JWT as JWTGuard;
-use Bootgly\WPI\Nodes\HTTP_Server_CLI\Router\Middlewares\RateLimit;
-use DearYou\Modules\Auth\App\Http\Controllers\Profiles;
-use DearYou\Modules\Auth\App\Http\Controllers\Registrations;
-use DearYou\Modules\Auth\App\Http\Controllers\Sessions;
+use DearYou\Modules\Auth\App\Http\Controllers\ProfilesController;
+use DearYou\Modules\Auth\App\Http\Controllers\RegistrationsController;
+use DearYou\Modules\Auth\App\Http\Controllers\SessionsController;
 use DearYou\Modules\Auth\App\Http\Failures;
+use DearYou\Modules\Auth\App\Http\RateLimits;
 use DearYou\Modules\Auth\Domain\Failure;
 use DearYou\Modules\Auth\Infra\Security\Keys;
 use DearYou\Modules\Shared\App\Http\Controller;
@@ -27,16 +27,8 @@ $Auth = new Authentication(
       return Failures::translate(Failure::Unauthenticated)->render($Response);
    }
 );
-$LoginLimit = new RateLimit(
-   limit: 10,
-   window: 60,
-   key: static fn (object $Request): string => "login:{$Request->peer}"
-);
-$RegisterLimit = new RateLimit(
-   limit: 20,
-   window: 600,
-   key: static fn (object $Request): string => "register:{$Request->peer}"
-);
+$LoginLimit = RateLimits::login();
+$RegisterLimit = RateLimits::register();
 
 return static function (Request $Request, Response $Response, Router $Router) use ($Auth, $LoginLimit, $RegisterLimit): Generator
 {
@@ -49,11 +41,11 @@ return static function (Request $Request, Response $Response, Router $Router) us
    }, GET);
 
    // * Auth (v1)
-   yield $Router->route('/v1/auth/register', new Action(Registrations::class, 'create'), POST, middlewares: [$RegisterLimit]);
-   yield $Router->route('/v1/auth/login', new Action(Sessions::class, 'create'), POST, middlewares: [$LoginLimit]);
-   yield $Router->route('/v1/auth/refresh', new Action(Sessions::class, 'update'), POST);
-   yield $Router->route('/v1/auth/logout', new Action(Sessions::class, 'delete'), POST);
-   yield $Router->route('/v1/auth/me', new Action(Profiles::class, 'show'), GET, middlewares: [$Auth]);
+   yield $Router->route('/v1/auth/register', new Action(RegistrationsController::class, 'create'), POST, middlewares: [$RegisterLimit]);
+   yield $Router->route('/v1/auth/login', new Action(SessionsController::class, 'create'), POST, middlewares: [$LoginLimit]);
+   yield $Router->route('/v1/auth/refresh', new Action(SessionsController::class, 'update'), POST);
+   yield $Router->route('/v1/auth/logout', new Action(SessionsController::class, 'delete'), POST);
+   yield $Router->route('/v1/auth/me', new Action(ProfilesController::class, 'show'), GET, middlewares: [$Auth]);
 
    // * Fallback
    yield $Router->route('/*', function (Request $Request, Response $Response) {

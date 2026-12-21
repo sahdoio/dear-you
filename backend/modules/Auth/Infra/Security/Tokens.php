@@ -16,6 +16,7 @@ use DearYou\Modules\Auth\Domain\Failure;
 use DearYou\Modules\Auth\Domain\Grant;
 use DearYou\Modules\Auth\Domain\Ports\Tokens as TokensPort;
 use DearYou\Modules\Auth\Domain\Rotation;
+use DearYou\Modules\Shared\Infra\Configs;
 
 
 /**
@@ -52,6 +53,20 @@ final class Tokens implements TokensPort
 
       // * Data
       $this->Trust = new Trust($Database);
+   }
+
+   public static function load (SQL|Transaction $Database): Tokens
+   {
+      $Auth = Configs::read('auth');
+
+      // :
+      return new self(
+         Database: $Database,
+         JWT: Keys::load(),
+         issuer: (string) ($Auth?->JWT->Issuer->get() ?? 'dear-you'),
+         access: (int) ($Auth?->Access->TTL->get() ?? 900),
+         refresh: (int) ($Auth?->Refresh->TTL->get() ?? 2592000)
+      );
    }
 
    public function issue (Account $Account): Grant

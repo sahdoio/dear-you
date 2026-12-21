@@ -7,11 +7,11 @@ use Bootgly\WPI\Nodes\HTTP_Server_CLI\Router;
 use Bootgly\WPI\Nodes\HTTP_Server_CLI\Router\Middlewares\Authenticating;
 use Bootgly\WPI\Nodes\HTTP_Server_CLI\Router\Middlewares\Authentication;
 use Bootgly\WPI\Nodes\HTTP_Server_CLI\Router\Middlewares\Authentication\JWT as JWTGuard;
-use Bootgly\WPI\Nodes\HTTP_Server_CLI\Router\Middlewares\RateLimit;
 use DearYou\Modules\Auth\App\Http\Controllers\Profiles;
 use DearYou\Modules\Auth\App\Http\Controllers\Registrations;
 use DearYou\Modules\Auth\App\Http\Controllers\Sessions;
 use DearYou\Modules\Auth\App\Http\Failures;
+use DearYou\Modules\Auth\App\Http\RateLimits;
 use DearYou\Modules\Auth\Domain\Failure;
 use DearYou\Modules\Auth\Infra\Security\Keys;
 use DearYou\Modules\Shared\App\Http\Controller;
@@ -27,16 +27,8 @@ $Auth = new Authentication(
       return Failures::translate(Failure::Unauthenticated)->render($Response);
    }
 );
-$LoginLimit = new RateLimit(
-   limit: 10,
-   window: 60,
-   key: static fn (object $Request): string => "login:{$Request->peer}"
-);
-$RegisterLimit = new RateLimit(
-   limit: 20,
-   window: 600,
-   key: static fn (object $Request): string => "register:{$Request->peer}"
-);
+$LoginLimit = RateLimits::login();
+$RegisterLimit = RateLimits::register();
 
 return static function (Request $Request, Response $Response, Router $Router) use ($Auth, $LoginLimit, $RegisterLimit): Generator
 {

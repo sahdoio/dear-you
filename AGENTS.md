@@ -62,6 +62,9 @@ backend/
 
 ## Bootgly
 
+- Read [Asynchronous HTTP and PostgreSQL](docs/bootgly-async.md) before changing database access,
+  transactions or outbound HTTP. Preserve non-blocking waits and release transactions before external calls.
+
 - `backend` is a Bootgly project mounted into the official kit image (`bootgly/bootgly.kit:1.5.4`) as
   `projects/DearYou`. Kit rules: `docker compose run --rm --entrypoint sh api -c 'cat /bootgly/Bootgly/Bootgly/commands/templates/projects/.agents/rules/*.md'`.
 - Never guess Bootgly signatures: read the pinned source under `/bootgly/Bootgly/` in the image.

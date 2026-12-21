@@ -29,6 +29,7 @@ and starts the API (http://localhost:8787) and the web app (http://localhost:300
 ## Documentation
 
 - [Development guide](docs/development.md) — make targets, services, dev user, tests
+- [Asynchronous HTTP and PostgreSQL](docs/bootgly-async.md) — Fibers, connection pools and transaction boundaries
 - [Architecture](docs/architecture.md) — repository layout, backend modules and layers, front-end BFF
 - [API reference](docs/api.md) — endpoints and error format
 - [Specs](https://github.com/users/sahdoio/projects/9) — one `spec` issue per feature (GitHub Projects)

@@ -19,7 +19,7 @@ use DearYou\Modules\Auth\Infra\Container;
 use DearYou\Modules\Shared\App\Http\Controller;
 
 
-class Registrations extends Controller
+class RegistrationsController extends Controller
 {
    /**
     * POST /v1/auth/register — enroll an account and open its first session.

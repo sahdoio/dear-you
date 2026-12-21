@@ -21,7 +21,7 @@ use DearYou\Modules\Auth\Infra\Container;
 use DearYou\Modules\Shared\App\Http\Controller;
 
 
-class Sessions extends Controller
+class SessionsController extends Controller
 {
    /** Refresh token wire shape: 16-hex selector + '.' + 64-hex validator. */
    private const string REFRESH = '/\A[0-9a-f]{16}\.[0-9a-f]{64}\z/';

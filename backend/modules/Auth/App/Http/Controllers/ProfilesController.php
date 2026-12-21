@@ -14,7 +14,7 @@ use DearYou\Modules\Auth\Infra\Container;
 use DearYou\Modules\Shared\App\Http\Controller;
 
 
-class Profiles extends Controller
+class ProfilesController extends Controller
 {
    /**
     * GET /v1/auth/me — the authenticated account (JWT guard upstream).

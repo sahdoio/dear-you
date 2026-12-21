@@ -13,7 +13,7 @@ SEED_USER_EMAIL ?= lucas@dearyou.local
 # Extra words after the target are passed through (e.g. `make test 1`)
 ARGS=$(wordlist 2, $(words $(MAKECMDGOALS)), $(MAKECMDGOALS))
 
-.PHONY: help go go-hard env up down restart wait urls ps setup npm-install sh sh-web db-sh \
+.PHONY: help go go-hard env up down restart wait urls ps setup ide-sync npm-install sh sh-web db-sh \
 	db-migrate db-rollback db-seed test test-web test-e2e test-bruno test-all lint lint-web logs log log-web
 
 .DEFAULT_GOAL := help
@@ -32,6 +32,7 @@ go: ## Start everything: .env, Composer autoload, Postgres, migrations, dev user
 	make down
 	make up
 	make wait
+	make ide-sync
 	make db-seed
 	@make urls
 
@@ -40,6 +41,7 @@ go-hard: ## Full reset: drop the database and web volumes, then start from scrat
 	$(DC) down --volumes --remove-orphans
 	make up
 	make wait
+	make ide-sync
 	make db-seed
 	@make urls
 
@@ -66,6 +68,9 @@ urls: ## Show the local URLs and the dev user
 
 ps: ## List the containers
 	$(DC) ps
+
+ide-sync: ## Refresh local IDE sources when the running Bootgly image changes
+	@sh docker/ide-sync.sh "$$($(DC) ps -q api)"
 
 setup: ## Regenerate the Composer autoload (PSR-4 for backend/modules)
 	$(DC) run --rm composer

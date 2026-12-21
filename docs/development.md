@@ -19,6 +19,13 @@ make go-hard   # full reset: drops the database and web volumes first (deletes l
 
 Ports and credentials come from `.env` (template: `.env.example`).
 
+## IDE navigation
+
+Both startup targets copy PHP sources from the running API image into the Git-ignored
+`.bootgly-ide/` directory for local indexing. The copy is skipped when the Docker image ID
+is unchanged. Treat this directory as generated. Run `make ide-sync` with the API running
+to check for updates without restarting the stack.
+
 ## Dev user
 
 `make go` runs the seeders (`make db-seed`, idempotent), so you can sign in right away:

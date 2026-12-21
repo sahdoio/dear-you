@@ -5,7 +5,6 @@ namespace DearYou\Modules\Auth\App\Http\Controllers;
 
 use function trim;
 
-use Bootgly\ADI\Databases\SQL\Transaction;
 use Bootgly\ADI\Validators\Email;
 use Bootgly\ADI\Validators\Regex;
 use Bootgly\ADI\Validators\Required;
@@ -16,9 +15,8 @@ use DearYou\Modules\Auth\App\Http\Resources\Users;
 use DearYou\Modules\Auth\App\UseCases\RegisterAccount;
 use DearYou\Modules\Auth\Domain\Account;
 use DearYou\Modules\Auth\Domain\Failure;
-use DearYou\Modules\Auth\Infra\Persistence\Accounts;
-use DearYou\Modules\Auth\Infra\Security\Tokens;
 use DearYou\Modules\Shared\App\Http\Controller;
+use DearYou\Modules\Shared\Infra\Database;
 
 
 class RegistrationsController extends Controller
@@ -26,7 +24,13 @@ class RegistrationsController extends Controller
    /**
     * POST /v1/auth/register — enroll an account and open its first session.
     */
-   public function create (Request $request, Response $response): Response
+   public function create (
+      Request $request,
+      Response $response,
+      Database $database,
+      RegisterAccount $registerAccount,
+      Users $users
+   ): Response
    {
       $input = $this->parse($request, ['name', 'email', 'password']);
       $input['name'] = trim($input['name']);
@@ -39,23 +43,16 @@ class RegistrationsController extends Controller
          'password' => [new Required, new Regex('/\A.{8,1024}\z/su', 'password must have between 8 and 1024 characters.')],
       ]);
 
-      // :
-      return $response->defer(function (Response $response) use ($input): void {
-         $result = $response->Database->transact(
-            static fn (Transaction $transaction) => new RegisterAccount(
-               new Accounts($transaction),
-               Tokens::load($transaction)
-            )->execute($input['name'], $input['email'], $input['password'])
-         );
-         // ?
-         if ($result instanceof Failure) {
-            throw Failures::translate($result);
-         }
+      $result = $database->transact(static fn () => $registerAccount->execute($input['name'], $input['email'], $input['password']));
+      // ?
+      if ($result instanceof Failure) {
+         throw Failures::translate($result);
+      }
 
-         $response->code(201)->JSON->send([
-            'user' => new Users()->transform($result->Account),
-            'tokens' => $result->Grant->export(),
-         ]);
-      });
+      // :
+      return $response->code(201)->JSON->send([
+         'user' => $users->transform($result->Account),
+         'tokens' => $result->Grant->export(),
+      ]);
    }
 }

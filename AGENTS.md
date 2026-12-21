@@ -40,14 +40,21 @@ backend/
 
 - `modules/` is lowercase on disk but the namespace stays `DearYou\Modules\…`: Composer PSR-4 maps it
   (`backend/composer.json`). The kit image has no Composer, so the one-shot `composer` service in
-  `docker/docker-compose.yml` runs `composer dump-autoload` before `api` / `api-test` start, and Bootgly loads
+  `docker/docker-compose.yml` runs `composer install` (from `composer.lock`) before `api` / `api-test` start, and Bootgly loads
   `vendor/autoload.php` on boot. Below `modules/`, folder names match the namespace exactly (PascalCase).
 - Inside a module, dependencies point inward: `Infra → App → Domain`. `Domain` imports no other layer.
 - **Only use cases access persistence or other resources**, and only through ports. Adapters live in `Infra/`.
 - End controller class names with `Controller` and match the filename (e.g. `SessionsController.php`).
 - Use lower camel case for controller parameters and local variables, including objects (`$request`, `$response`).
-- Controllers parse and validate input, instantiate and execute the concrete use case directly inside the
-  Bootgly transaction, then translate the result (domain value or failure enum) into HTTP / RFC 9457 problems.
+- Controllers parse and validate input, run one use case inside `$database->transact(...)`, then translate the
+  result (domain value or failure enum) into HTTP / RFC 9457 problems.
+- **Dependency injection (PHP-DI).** Nobody builds services with `new`: type-hint them. Routes use
+  `DearYou\Modules\Shared\App\Http\Action`, which resolves the parameters of the controller action (use cases,
+  presenters, `Shared\Infra\Database`, `Request`, `Response`) and all of their dependencies, from a container
+  opened per request. It also runs the action as deferred work, so controllers never call `$response->defer()`
+  for that. Adapters take `Shared\Infra\Database` and read the open transaction from `$Database->Transaction`.
+  Bind each port in `modules/<Module>/Infra/Definitions.php` (registered in `Container::MODULES`); concrete
+  classes need no binding. No container in `Domain/` or `App/UseCases/`.
 - Another module is reached through its `Domain` types, ports or use cases — never its `Infra`.
 - Bootgly coupling is fine in `Infra/` and `App/Http/`. `Domain/` and `App/UseCases/` avoid Bootgly I/O
   (`Bootgly\ADI\Databases`, `Bootgly\WPI`); side-effect-free utilities are acceptable.
@@ -55,7 +62,7 @@ backend/
 
 ## Local stack — use `make`
 
-- `make go` brings everything up (`.env`, Composer autoload, Postgres, migrations, API on :8787, web on :3000).
+- `make go` brings everything up (`.env`, Composer install, Postgres, migrations, API on :8787, web on :3000).
   `make` lists every target; prefer them over raw `docker compose` commands.
 - Definition of done for any change: `make test-all` green (lint, native suite, Vitest, Bruno, Playwright).
 - `make go-hard` drops the database volume — never run it without the user's OK (it deletes local data).

@@ -21,5 +21,8 @@ return new Suite(
       '2.3-refresh-session',
       '2.4-end-session-and-profile',
       '2.5-create-account',
+      '2.6-check-status',
+      '3.1-container-injection',
+      '3.2-action-registration',
    ]
 );

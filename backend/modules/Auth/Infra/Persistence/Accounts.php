@@ -6,7 +6,6 @@ namespace DearYou\Modules\Auth\Infra\Persistence;
 use DateTimeInterface;
 use SensitiveParameter;
 
-use Bootgly\ADI\Databases\SQL;
 use Bootgly\ADI\Databases\SQL\Builder\Auxiliaries\Operators;
 use Bootgly\ADI\Databases\SQL\Builder\Identifier;
 use Bootgly\ADI\Databases\SQL\Transaction;
@@ -15,6 +14,7 @@ use Bootgly\API\Security\Users;
 use DearYou\Modules\Auth\Domain\Account;
 use DearYou\Modules\Auth\Domain\Ports\Accounts as AccountsPort;
 use DearYou\Modules\Auth\Infra\Persistence\Models\User;
+use DearYou\Modules\Shared\Infra\Database;
 
 
 /**
@@ -26,19 +26,23 @@ use DearYou\Modules\Auth\Infra\Persistence\Models\User;
 final class Accounts implements AccountsPort
 {
    // * Config
-   private SQL|Transaction $Database;
+   private Database $Database;
+   private Password $Password;
 
-   // * Data
-   private Users $Users;
+   // * Metadata
+   private Transaction $Transaction {
+      get => $this->Database->Transaction;
+   }
+   private Users $Users {
+      get => new Users($this->Transaction, $this->Password);
+   }
 
 
-   public function __construct (SQL|Transaction $Database, Password $Password = new Password)
+   public function __construct (Database $Database, Password $Password = new Password)
    {
       // * Config
       $this->Database = $Database;
-
-      // * Data
-      $this->Users = new Users($Database, $Password);
+      $this->Password = $Password;
    }
 
    public function enroll (string $name, string $email, #[SensitiveParameter] string $password): null|Account
@@ -51,8 +55,8 @@ final class Accounts implements AccountsPort
       }
 
       // @ Profile columns
-      $this->Database->await($this->Database->query(
-         $this->Database
+      $this->Transaction->await($this->Transaction->query(
+         $this->Transaction
             ->table(new Identifier('users'))
             ->update()
             ->set(new Identifier('name'), $name)
@@ -77,9 +81,9 @@ final class Accounts implements AccountsPort
 
    public function find (string $id): null|Account
    {
-      $Repository = $this->Database->map(User::class);
+      $Repository = $this->Transaction->map(User::class);
       $Mapped = $Repository->hydrate(
-         $this->Database->await($Repository->find((int) $id))
+         $this->Transaction->await($Repository->find((int) $id))
       );
       $User = $Mapped->entities[0] ?? null;
       // ?

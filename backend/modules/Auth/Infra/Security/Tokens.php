@@ -6,8 +6,6 @@ namespace DearYou\Modules\Auth\Infra\Security;
 use function time;
 use SensitiveParameter;
 
-use Bootgly\ADI\Databases\SQL;
-use Bootgly\ADI\Databases\SQL\Transaction;
 use Bootgly\API\Security\JWT;
 use Bootgly\API\Security\Tokens\Theft;
 use Bootgly\API\Security\Tokens\Trust;
@@ -17,6 +15,7 @@ use DearYou\Modules\Auth\Domain\Grant;
 use DearYou\Modules\Auth\Domain\Ports\Tokens as TokensPort;
 use DearYou\Modules\Auth\Domain\Rotation;
 use DearYou\Modules\Shared\Infra\Configs;
+use DearYou\Modules\Shared\Infra\Database;
 
 
 /**
@@ -26,6 +25,7 @@ use DearYou\Modules\Shared\Infra\Configs;
 final class Tokens implements TokensPort
 {
    // * Config
+   private Database $Database;
    private JWT $JWT;
    private string $issuer;
    /** Access token lifetime (seconds). */
@@ -33,12 +33,14 @@ final class Tokens implements TokensPort
    /** Refresh token lifetime (seconds). */
    private int $refresh;
 
-   // * Data
-   private Trust $Trust;
+   // * Metadata
+   private Trust $Trust {
+      get => new Trust($this->Database->Transaction);
+   }
 
 
    public function __construct (
-      SQL|Transaction $Database,
+      Database $Database,
       JWT $JWT,
       string $issuer = 'dear-you',
       int $access = 900,
@@ -46,16 +48,14 @@ final class Tokens implements TokensPort
    )
    {
       // * Config
+      $this->Database = $Database;
       $this->JWT = $JWT;
       $this->issuer = $issuer;
       $this->access = $access;
       $this->refresh = $refresh;
-
-      // * Data
-      $this->Trust = new Trust($Database);
    }
 
-   public static function load (SQL|Transaction $Database): Tokens
+   public static function load (Database $Database): Tokens
    {
       $Auth = Configs::read('auth');
 

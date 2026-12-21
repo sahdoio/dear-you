@@ -46,16 +46,15 @@ backend/
 - **Only use cases access persistence or other resources**, and only through ports. Adapters live in `Infra/`.
 - End controller class names with `Controller` and match the filename (e.g. `SessionsController.php`).
 - Use lower camel case for controller parameters and local variables, including objects (`$request`, `$response`).
-- Controllers parse and validate input, run one use case through `Work` (one Bootgly transaction), then
-  translate the result (domain value or failure enum) into HTTP / RFC 9457 problems.
-- **Dependency injection (PHP-DI).** Nobody wires services with `new`. Routes use
-  `DearYou\Modules\Shared\App\Http\Action`, which builds a fresh controller per request through
-  `Shared\Infra\Container::root()`, so controllers declare collaborators (`Work`, presenters…) in the
-  constructor. Use cases run through `Shared\Infra\Work::run($database, UseCase::class, fn (UseCase $useCase) => …)`:
-  it opens the transaction and resolves the use case from a container scoped to it, so every adapter shares
-  that transaction. Each module binds ports to adapters in `modules/<Module>/Infra/Definitions.php`
-  (registered in `Container::MODULES`); use cases stay plain constructor injection, with no container in `Domain/`
-  or `App/UseCases/`.
+- Controllers parse and validate input, run one use case inside `$database->transact(...)`, then translate the
+  result (domain value or failure enum) into HTTP / RFC 9457 problems.
+- **Dependency injection (PHP-DI).** Nobody builds services with `new`: type-hint them. Routes use
+  `DearYou\Modules\Shared\App\Http\Action`, which resolves the parameters of the controller action (use cases,
+  presenters, `Shared\Infra\Database`, `Request`, `Response`) and all of their dependencies, from a container
+  opened per request. It also runs the action as deferred work, so controllers never call `$response->defer()`
+  for that. Adapters take `Shared\Infra\Database` and read the open transaction from `$Database->Transaction`.
+  Bind each port in `modules/<Module>/Infra/Definitions.php` (registered in `Container::MODULES`); concrete
+  classes need no binding. No container in `Domain/` or `App/UseCases/`.
 - Another module is reached through its `Domain` types, ports or use cases — never its `Infra`.
 - Bootgly coupling is fine in `Infra/` and `App/Http/`. `Domain/` and `App/UseCases/` avoid Bootgly I/O
   (`Bootgly\ADI\Databases`, `Bootgly\WPI`); side-effect-free utilities are acceptable.

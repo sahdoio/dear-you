@@ -3,30 +3,28 @@
 namespace DearYou\tests\Unit\fixtures;
 
 
-use DearYou\Modules\Shared\Infra\Work;
+use stdClass;
+
+use DearYou\Modules\Auth\App\UseCases\CreateAccount;
+use DearYou\Modules\Shared\Infra\Database;
 
 
 /**
- * Controller probe: echoes the injected collaborator and its own identity.
+ * Controller probe: returns what the container injected.
  */
 final class ProbesController
 {
-   // * Config
-   public Work $Work;
-
-
-   public function __construct (Work $Work)
-   {
-      // * Config
-      $this->Work = $Work;
-   }
-
    /**
-    * @return array{0:self,1:object,2:object}
+    * @return array{controller:self,Database:Database,CreateAccount:CreateAccount,Entry:stdClass}
     */
-   public function show (object $request, object $response): array
+   public function show (Database $Database, CreateAccount $CreateAccount, stdClass $Entry): array
    {
       // :
-      return [$this, $request, $response];
+      return [
+         'controller' => $this,
+         'Database' => $Database,
+         'CreateAccount' => $CreateAccount,
+         'Entry' => $Entry,
+      ];
    }
 }

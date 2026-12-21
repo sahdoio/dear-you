@@ -40,18 +40,18 @@ Rules:
 3. **Use case contract**: constructor = ports; `execute(...)` = primitive or domain inputs; returns a domain
    value or a `Failure` enum case (no exceptions for expected business outcomes — results must survive the
    transaction boundary, e.g. a revocation that must commit before the client sees a 401).
-4. **Controllers are thin**: parse → `$this->Work->run($response->Database, UseCase::class, fn (UseCase $useCase) => $useCase->execute(...))`
-   → translate the result after commit. Never `new` a use case or an adapter: PHP-DI builds them (see 8).
-8. **Dependency injection (PHP-DI)**: routes use `Shared\App\Http\Action` (fresh, autowired controller per
-   request), so controller collaborators go in the constructor. Bind each new port in
-   `modules/<Module>/Infra/Definitions.php` (adapters take `SQL|Transaction` and need a factory on
-   `Transaction`); a new module registers its `Definitions` in `Shared\Infra\Container::MODULES`. No
-   container in `Domain/` or `App/UseCases/`. `tests/Unit/3.1-container-scope` fails if a use case can't be resolved.
+4. **Controllers are thin**: parse → `$database->transact(static fn () => $useCase->execute(...))` → translate
+   the result after commit. Never `new` a use case or an adapter (see rule 8).
 5. **Cross-module**: use the other module's Domain types, ports or use cases; never import its `Infra`.
    Anything every module needs goes to `modules/Shared/`.
 6. **Anemic domain, pragmatic coupling**: no rich aggregates by default; Bootgly is welcome in `Infra/` and
    `App/Http/`, avoided in `Domain/` and `App/UseCases/` when it means I/O.
 7. Follow the Bootgly kit style (lint): one `use` per line, base-verb method names, semantic comments.
+8. **Dependency injection (PHP-DI)**: declare use cases, presenters and `Shared\Infra\Database` as typed
+   parameters of the controller action; the container builds them. Routes use `Shared\App\Http\Action`, which
+   also defers the request. Adapters take `Shared\Infra\Database` and use `$Database->Transaction`. Bind ports in
+   `modules/<Module>/Infra/Definitions.php`; a new module registers it in `Shared\Infra\Container::MODULES`. No
+   container in `Domain/` or `App/UseCases/`. `tests/Unit/3.1-container-injection` fails on a missing binding.
 
 ## Adding a feature — checklist
 

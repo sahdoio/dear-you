@@ -11,27 +11,21 @@ use DearYou\Modules\Auth\App\Http\Resources\Users;
 use DearYou\Modules\Auth\App\UseCases\ShowProfile;
 use DearYou\Modules\Auth\Domain\Failure;
 use DearYou\Modules\Shared\App\Http\Controller;
-use DearYou\Modules\Shared\Infra\Work;
+use DearYou\Modules\Shared\Infra\Database;
 
 
 class ProfilesController extends Controller
 {
-   // * Config
-   private Work $Work;
-   private Users $Users;
-
-
-   public function __construct (Work $Work, Users $Users)
-   {
-      // * Config
-      $this->Work = $Work;
-      $this->Users = $Users;
-   }
-
    /**
     * GET /v1/auth/me — the authenticated account (JWT guard upstream).
     */
-   public function show (Request $request, Response $response): Response
+   public function show (
+      Request $request,
+      Response $response,
+      Database $database,
+      ShowProfile $showProfile,
+      Users $users
+   ): Response
    {
       $identity = $request->identity;
       // ?
@@ -40,21 +34,15 @@ class ProfilesController extends Controller
       }
       $user = $identity->id;
 
-      // :
-      return $response->defer(function (Response $response) use ($user): void {
-         $result = $this->Work->run(
-            $response->Database,
-            ShowProfile::class,
-            static fn (ShowProfile $useCase) => $useCase->execute($user)
-         );
-         // ?
-         if ($result instanceof Failure) {
-            throw Failures::translate($result);
-         }
+      $result = $database->transact(static fn () => $showProfile->execute($user));
+      // ?
+      if ($result instanceof Failure) {
+         throw Failures::translate($result);
+      }
 
-         $response->code(200)->JSON->send([
-            'user' => $this->Users->transform($result),
-         ]);
-      });
+      // :
+      return $response->code(200)->JSON->send([
+         'user' => $users->transform($result),
+      ]);
    }
 }

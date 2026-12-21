@@ -6,15 +6,18 @@ namespace DearYou\Modules\Shared\App\Http;
 use function method_exists;
 use InvalidArgumentException;
 
+use Bootgly\WPI\Nodes\HTTP_Server_CLI\Request;
+use Bootgly\WPI\Nodes\HTTP_Server_CLI\Response;
 use DearYou\Modules\Shared\Infra\Container;
 
 
 /**
  * Invokable controller-action dispatcher with dependency injection.
  *
- * Same contract as `Web\API\Action` (lazy, validated at registration, a fresh
- * controller per request), but the controller is built by the project
- * container, so its constructor dependencies are autowired.
+ * Like `Web\API\Action` (validated at registration, a fresh controller per
+ * request), but the container resolves the parameters of the action, and of the
+ * controller constructor, by type. The action runs as deferred work, so it can
+ * await the database without blocking the worker.
  */
 final class Action
 {
@@ -45,13 +48,18 @@ final class Action
    }
 
    /**
-    * Dispatch the action — fresh controller instance per request (`make`, not `get`).
+    * Dispatch the action from a container opened for this request.
     */
-   public function __invoke (object $request, object $response): mixed
+   public function __invoke (Request $request, Response $response): Response
    {
-      $controller = Container::root()->make($this->controller);
+      $callable = [$this->controller, $this->action];
 
-      // :
-      return $controller->{$this->action}($request, $response);
+      // : The deferred work gets its own Response and Request — inject those
+      return $response->defer(static function (Response $response, Request $request) use ($callable): void {
+         Container::open($response->Database, [
+            Request::class => $request,
+            Response::class => $response,
+         ])->call($callable);
+      });
    }
 }

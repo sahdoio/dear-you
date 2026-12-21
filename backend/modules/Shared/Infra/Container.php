@@ -3,23 +3,20 @@
 namespace DearYou\Modules\Shared\Infra;
 
 
-use function array_merge;
 use LogicException;
 
 use function DI\factory;
+use Bootgly\ADI\Databases\SQL;
 use Bootgly\ADI\Databases\SQL\Transaction;
+use Bootgly\WPI\Nodes\HTTP_Server_CLI\Response\Resources\Database as Resource;
 use DearYou\Modules\Auth\Infra\Definitions as AuthDefinitions;
 use DI\Container as DIContainer;
 
 
 /**
- * Project composition root (PHP-DI).
+ * Project composition root (PHP-DI): opens one container per request or CLI run.
  *
- * - `root()`: one container per worker, for transaction-free services
- *   (controllers, presenters, the unit of work). Built lazily, then reused.
- * - `scope()`: one short-lived container per transaction, where adapters are
- *   bound to that transaction. Requests interleave in a worker (`defer`), so
- *   the transaction is never kept in shared state.
+ * Requests interleave in a worker, so instances are never shared between them.
  */
 final class Container
 {
@@ -32,56 +29,32 @@ final class Container
       AuthDefinitions::class,
    ];
 
-   // * Metadata
-   private static null|DIContainer $Root = null;
-   /** @var null|array<string,mixed> */
-   private static null|array $definitions = null;
-
 
    /**
-    * The per-worker container.
-    */
-   public static function root (): DIContainer
-   {
-      // :
-      return self::$Root ??= new DIContainer(array_merge(self::define(), [
-         // ! Never autowire a transaction (it would open a connection of its own):
-         //   transaction-bound services resolve only inside `Work::run()`
-         Transaction::class => factory(static function (): never {
-            throw new LogicException('A Transaction is only available in a scope — run the use case through Work::run().');
-         }),
-      ]));
-   }
-
-   /**
-    * A container whose adapters are bound to the given transaction.
-    */
-   public static function scope (Transaction $transaction): DIContainer
-   {
-      // :
-      return new DIContainer(array_merge(self::define(), [
-         Transaction::class => $transaction,
-      ]));
-   }
-
-   /**
-    * Merge the definitions of every module (once per worker).
+    * Open a container bound to the given database.
     *
-    * @return array<string,mixed>
+    * @param array<string,mixed> $entries Extra entries (e.g. the current Request and Response).
     */
-   private static function define (): array
+   public static function open (SQL|Resource $source, array $entries = []): DIContainer
    {
-      // ?:
-      if (self::$definitions !== null) {
-         return self::$definitions;
-      }
+      // ! Never autowire these: PHP-DI would build a second, unconfigured connection
+      $refuse = factory(static function (): never {
+         throw new LogicException('Ask for ' . Database::class . ' instead of a raw connection or transaction.');
+      });
 
-      $definitions = [];
+      $definitions = [
+         SQL::class => $refuse,
+         Transaction::class => $refuse,
+      ];
       foreach (self::MODULES as $Module) {
-         $definitions = array_merge($definitions, $Module::define());
+         $definitions = [...$definitions, ...$Module::define()];
       }
 
       // :
-      return self::$definitions = $definitions;
+      return new DIContainer([
+         ...$definitions,
+         Database::class => new Database($source),
+         ...$entries,
+      ]);
    }
 }

@@ -23,7 +23,7 @@ upgrading Bootgly means changing the image tag in `docker/docker-compose.yml`.
 backend/
 ├── DearYou.Project.php        # boot: Web\App + middleware stack
 ├── modules/                   # namespace DearYou\Modules\ (Composer PSR-4)
-│   ├── Shared/                # cross-module kernel (controller base, Action, DI container, Work, config access)
+│   ├── Shared/                # cross-module kernel (controller base, Action, DI container, Database, config access)
 │   └── Auth/
 │       ├── Domain/            # entities/value objects (anemic), Failure enum, Ports/ (interfaces)
 │       ├── App/UseCases/      # business rules — one class per use case, single execute()
@@ -33,35 +33,36 @@ backend/
 ```
 
 - Only use cases touch persistence and other resources, always through ports implemented in `Infra/`.
-- Controllers parse and validate input, run one use case through the unit of work, then translate the result
-  into HTTP.
+- Controllers parse and validate input, run one use case inside a transaction, then translate the result into HTTP.
 - Expected business outcomes are returned as `Failure` enum cases, so side effects (e.g. revoking every session
   on refresh token reuse) commit before the error response.
 
 ### Dependency injection
 
-[PHP-DI](https://php-di.org/) (`backend/composer.json`) resolves every service. Bootgly has no container, and
-its `Web\API\Action` builds controllers with no arguments, so the project ships its own `Action`.
+Type-hint what an action needs; [PHP-DI](https://php-di.org/) builds it, with its whole dependency tree:
+
+```php
+public function show (Request $request, Response $response, Database $database, ShowProfile $showProfile, Users $users): Response
+{
+   // ...
+   $result = $database->transact(static fn () => $showProfile->execute($user));
+   // ...
+}
+```
 
 | Piece | Role |
 | --- | --- |
-| `Shared/Infra/Container::root()` | One container per worker: controllers, presenters, `Work`. It refuses to build a `Transaction`. |
-| `Shared/Infra/Container::scope($transaction)` | A short-lived container per transaction, where adapters are bound to that transaction. |
-| `Shared/Infra/Work::run()` | Opens the transaction, resolves the use case from the scope, returns the result after commit. |
-| `Shared/App/Http/Action` | Route handler: a fresh, autowired controller per request. |
-| `<Module>/Infra/Definitions` | Port → adapter bindings and adapter factories (registered in `Container::MODULES`). |
+| `Shared/App/Http/Action` | Route handler. Defers the request and calls the controller action through the container. |
+| `Shared/Infra/Container::open()` | Opens one container per request (or CLI run, e.g. a seeder). |
+| `Shared/Infra/Database` | `transact()` runs work in one transaction; adapters read the open one from `$Transaction`. |
+| `<Module>/Infra/Definitions` | Port → adapter bindings, registered in `Container::MODULES`. |
 
-```php
-$result = $this->Work->run(
-   $response->Database,
-   ShowProfile::class,
-   static fn (ShowProfile $useCase) => $useCase->execute($user)
-);
-```
+Only ports and constructors with scalar values need a definition. Bootgly has no container, and its
+`Web\API\Action` builds controllers with no arguments, so the project ships its own `Action`.
 
-Requests interleave inside a worker (`$response->defer`), so the open transaction never lives in shared state:
-each run gets its own scope (about 7 µs per request). Use cases keep plain constructor injection, and unit
-tests build them with in-memory fakes, with no container.
+Requests interleave inside a worker, so the container and the open transaction belong to one request and are
+never shared. An adapter used outside `transact()` throws. Unit tests build use cases with in-memory fakes,
+with no container.
 
 The binding rules are in the [constitution](constitution.md) (principle IV) and the
 `dear-you-architecture` skill (`.claude/skills/`).

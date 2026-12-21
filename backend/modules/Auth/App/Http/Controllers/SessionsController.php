@@ -5,7 +5,6 @@ namespace DearYou\Modules\Auth\App\Http\Controllers;
 
 use function preg_match;
 
-use Bootgly\ADI\Databases\SQL\Transaction;
 use Bootgly\ADI\Validators\Email;
 use Bootgly\ADI\Validators\Regex;
 use Bootgly\ADI\Validators\Required;
@@ -18,9 +17,8 @@ use DearYou\Modules\Auth\App\UseCases\EndSession;
 use DearYou\Modules\Auth\App\UseCases\RefreshSession;
 use DearYou\Modules\Auth\Domain\Account;
 use DearYou\Modules\Auth\Domain\Failure;
-use DearYou\Modules\Auth\Infra\Persistence\Accounts;
-use DearYou\Modules\Auth\Infra\Security\Tokens;
 use DearYou\Modules\Shared\App\Http\Controller;
+use DearYou\Modules\Shared\Infra\Work;
 
 
 class SessionsController extends Controller
@@ -28,6 +26,17 @@ class SessionsController extends Controller
    /** Refresh token wire shape: 16-hex selector + '.' + 64-hex validator. */
    private const string REFRESH = '/\A[0-9a-f]{16}\.[0-9a-f]{64}\z/';
 
+   // * Config
+   private Work $Work;
+   private Users $Users;
+
+
+   public function __construct (Work $Work, Users $Users)
+   {
+      // * Config
+      $this->Work = $Work;
+      $this->Users = $Users;
+   }
 
    /**
     * POST /v1/auth/login — verify credentials and open a device session.
@@ -44,11 +53,10 @@ class SessionsController extends Controller
 
       // :
       return $response->defer(function (Response $response) use ($input): void {
-         $result = $response->Database->transact(
-            static fn (Transaction $transaction) => new AuthenticateAccount(
-               new Accounts($transaction),
-               Tokens::load($transaction)
-            )->execute($input['email'], $input['password'])
+         $result = $this->Work->run(
+            $response->Database,
+            AuthenticateAccount::class,
+            static fn (AuthenticateAccount $useCase) => $useCase->execute($input['email'], $input['password'])
          );
          // ?
          if ($result instanceof Failure) {
@@ -56,7 +64,7 @@ class SessionsController extends Controller
          }
 
          $response->code(200)->JSON->send([
-            'user' => new Users()->transform($result->Account),
+            'user' => $this->Users->transform($result->Account),
             'tokens' => $result->Grant->export(),
          ]);
       });
@@ -81,11 +89,10 @@ class SessionsController extends Controller
       return $response->defer(function (Response $response) use ($input): void {
          // ! The failure is reported only after the unit of work committed —
          //   a reuse (RefreshTokenReused) revocation MUST persist.
-         $result = $response->Database->transact(
-            static fn (Transaction $transaction) => new RefreshSession(
-               new Accounts($transaction),
-               Tokens::load($transaction)
-            )->execute($input['refresh_token'])
+         $result = $this->Work->run(
+            $response->Database,
+            RefreshSession::class,
+            static fn (RefreshSession $useCase) => $useCase->execute($input['refresh_token'])
          );
          // ?
          if ($result instanceof Failure) {
@@ -115,10 +122,10 @@ class SessionsController extends Controller
 
       // :
       return $response->defer(function (Response $response) use ($input): void {
-         $response->Database->transact(
-            static fn (Transaction $transaction) => new EndSession(
-               Tokens::load($transaction)
-            )->execute($input['refresh_token'])
+         $this->Work->run(
+            $response->Database,
+            EndSession::class,
+            static fn (EndSession $useCase) => $useCase->execute($input['refresh_token'])
          );
 
          $response(code: 204);

@@ -26,15 +26,15 @@ x-api: &api
       condition: service_completed_successfully
 
 services:
-  # One-shot: generates backend/vendor/autoload.php (PSR-4 for modules/).
-  # The Bootgly kit image ships no Composer; Bootgly loads the project's
-  # vendor/autoload.php on boot when it exists.
+  # One-shot: installs backend/vendor/ from composer.lock (PHP-DI) and generates
+  # vendor/autoload.php (PSR-4 for modules/). The Bootgly kit image ships no
+  # Composer; Bootgly loads the project's vendor/autoload.php on boot.
   composer:
     image: composer:2
     working_dir: /app
     volumes:
       - ../backend:/app
-    command: ["composer", "dump-autoload", "--no-interaction"]
+    command: ["composer", "install", "--no-interaction", "--no-progress"]
 
   db:
     image: postgres:17-alpine

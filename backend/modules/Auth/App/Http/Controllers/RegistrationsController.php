@@ -5,7 +5,6 @@ namespace DearYou\Modules\Auth\App\Http\Controllers;
 
 use function trim;
 
-use Bootgly\ADI\Databases\SQL\Transaction;
 use Bootgly\ADI\Validators\Email;
 use Bootgly\ADI\Validators\Regex;
 use Bootgly\ADI\Validators\Required;
@@ -16,13 +15,24 @@ use DearYou\Modules\Auth\App\Http\Resources\Users;
 use DearYou\Modules\Auth\App\UseCases\RegisterAccount;
 use DearYou\Modules\Auth\Domain\Account;
 use DearYou\Modules\Auth\Domain\Failure;
-use DearYou\Modules\Auth\Infra\Persistence\Accounts;
-use DearYou\Modules\Auth\Infra\Security\Tokens;
 use DearYou\Modules\Shared\App\Http\Controller;
+use DearYou\Modules\Shared\Infra\Work;
 
 
 class RegistrationsController extends Controller
 {
+   // * Config
+   private Work $Work;
+   private Users $Users;
+
+
+   public function __construct (Work $Work, Users $Users)
+   {
+      // * Config
+      $this->Work = $Work;
+      $this->Users = $Users;
+   }
+
    /**
     * POST /v1/auth/register — enroll an account and open its first session.
     */
@@ -41,11 +51,10 @@ class RegistrationsController extends Controller
 
       // :
       return $response->defer(function (Response $response) use ($input): void {
-         $result = $response->Database->transact(
-            static fn (Transaction $transaction) => new RegisterAccount(
-               new Accounts($transaction),
-               Tokens::load($transaction)
-            )->execute($input['name'], $input['email'], $input['password'])
+         $result = $this->Work->run(
+            $response->Database,
+            RegisterAccount::class,
+            static fn (RegisterAccount $useCase) => $useCase->execute($input['name'], $input['email'], $input['password'])
          );
          // ?
          if ($result instanceof Failure) {
@@ -53,7 +62,7 @@ class RegistrationsController extends Controller
          }
 
          $response->code(201)->JSON->send([
-            'user' => new Users()->transform($result->Account),
+            'user' => $this->Users->transform($result->Account),
             'tokens' => $result->Grant->export(),
          ]);
       });

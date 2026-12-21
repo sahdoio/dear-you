@@ -27,7 +27,7 @@ help: ## Show this help
 %:
 	@:
 
-go: ## Start everything: .env, Composer autoload, Postgres, migrations, dev user, API and web
+go: ## Start everything: .env, Composer install, Postgres, migrations, dev user, API and web
 	@make env
 	make down
 	make up
@@ -72,7 +72,7 @@ ps: ## List the containers
 ide-sync: ## Refresh local IDE sources when the running Bootgly image changes
 	@sh docker/ide-sync.sh "$$($(DC) ps -q api)"
 
-setup: ## Regenerate the Composer autoload (PSR-4 for backend/modules)
+setup: ## Install Composer dependencies (PHP-DI) and regenerate the autoload (PSR-4 for backend/modules)
 	$(DC) run --rm composer
 
 npm-install: ## Reinstall the web app Node dependencies from the lockfile (inside the container)

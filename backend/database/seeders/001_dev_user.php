@@ -5,9 +5,9 @@ use function getenv;
 use Bootgly\ADI\Databases\SQL;
 use Bootgly\ADI\Databases\SQL\Seed;
 use Bootgly\ADI\Databases\SQL\Seed\Seeder;
-use Bootgly\ADI\Databases\SQL\Transaction;
 use DearYou\Modules\Auth\App\UseCases\CreateAccount;
-use DearYou\Modules\Auth\Infra\Persistence\Accounts;
+use DearYou\Modules\Shared\Infra\Container;
+use DearYou\Modules\Shared\Infra\Work;
 
 
 // ? Keep seeder files return-only (they may be required more than once per process).
@@ -25,10 +25,10 @@ return new Seeder(
       $password = getenv('SEED_USER_PASSWORD') ?: 'segredo-forte-1';
 
       // @ Through the use case — seeders follow the same rules as controllers
-      $Database->transact(
-         static fn (Transaction $Transaction) => new CreateAccount(
-            new Accounts($Transaction)
-         )->execute($name, $email, $password)
+      Container::root()->get(Work::class)->run(
+         $Database,
+         CreateAccount::class,
+         static fn (CreateAccount $useCase) => $useCase->execute($name, $email, $password)
       );
 
       // :

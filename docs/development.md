@@ -7,7 +7,7 @@ Bootgly servers require Linux, so the API always runs in Docker.
 ## Start
 
 ```bash
-make go        # .env, Composer autoload, Postgres, migrations, dev user, API and web
+make go        # .env, Composer install, Postgres, migrations, dev user, API and web
 make go-hard   # full reset: drops the database and web volumes first (deletes local data)
 ```
 
@@ -46,7 +46,7 @@ make logs         # follow every container (make log = API, make log-web = web)
 make sh           # shell in the API container (make sh-web, make db-sh for psql)
 make db-migrate   # run migrations (make db-rollback to roll back)
 make db-seed      # create the dev user (idempotent)
-make setup        # regenerate the Composer autoload after adding a PSR-4 mapping
+make setup        # composer install + autoload (after changing composer.json or a PSR-4 mapping)
 make npm-install  # reinstall the web dependencies inside the container
 ```
 

@@ -3,7 +3,6 @@
 namespace DearYou\Modules\Auth\App\Http\Controllers;
 
 
-use Bootgly\ADI\Databases\SQL\Transaction;
 use Bootgly\API\Security\Identity;
 use Bootgly\WPI\Nodes\HTTP_Server_CLI\Request;
 use Bootgly\WPI\Nodes\HTTP_Server_CLI\Response;
@@ -11,12 +10,24 @@ use DearYou\Modules\Auth\App\Http\Failures;
 use DearYou\Modules\Auth\App\Http\Resources\Users;
 use DearYou\Modules\Auth\App\UseCases\ShowProfile;
 use DearYou\Modules\Auth\Domain\Failure;
-use DearYou\Modules\Auth\Infra\Persistence\Accounts;
 use DearYou\Modules\Shared\App\Http\Controller;
+use DearYou\Modules\Shared\Infra\Work;
 
 
 class ProfilesController extends Controller
 {
+   // * Config
+   private Work $Work;
+   private Users $Users;
+
+
+   public function __construct (Work $Work, Users $Users)
+   {
+      // * Config
+      $this->Work = $Work;
+      $this->Users = $Users;
+   }
+
    /**
     * GET /v1/auth/me — the authenticated account (JWT guard upstream).
     */
@@ -31,10 +42,10 @@ class ProfilesController extends Controller
 
       // :
       return $response->defer(function (Response $response) use ($user): void {
-         $result = $response->Database->transact(
-            static fn (Transaction $transaction) => new ShowProfile(
-               new Accounts($transaction)
-            )->execute($user)
+         $result = $this->Work->run(
+            $response->Database,
+            ShowProfile::class,
+            static fn (ShowProfile $useCase) => $useCase->execute($user)
          );
          // ?
          if ($result instanceof Failure) {
@@ -42,7 +53,7 @@ class ProfilesController extends Controller
          }
 
          $response->code(200)->JSON->send([
-            'user' => new Users()->transform($result),
+            'user' => $this->Users->transform($result),
          ]);
       });
    }

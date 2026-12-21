@@ -40,8 +40,13 @@ Rules:
 3. **Use case contract**: constructor = ports; `execute(...)` = primitive or domain inputs; returns a domain
    value or a `Failure` enum case (no exceptions for expected business outcomes — results must survive the
    transaction boundary, e.g. a revocation that must commit before the client sees a 401).
-4. **Controllers are thin**: parse → construct the concrete use case with adapters bound
-   to the same transaction → call execute() directly → translate the result after commit.
+4. **Controllers are thin**: parse → `$this->Work->run($response->Database, UseCase::class, fn (UseCase $useCase) => $useCase->execute(...))`
+   → translate the result after commit. Never `new` a use case or an adapter: PHP-DI builds them (see 8).
+8. **Dependency injection (PHP-DI)**: routes use `Shared\App\Http\Action` (fresh, autowired controller per
+   request), so controller collaborators go in the constructor. Bind each new port in
+   `modules/<Module>/Infra/Definitions.php` (adapters take `SQL|Transaction` and need a factory on
+   `Transaction`); a new module registers its `Definitions` in `Shared\Infra\Container::MODULES`. No
+   container in `Domain/` or `App/UseCases/`. `tests/Unit/3.1-container-scope` fails if a use case can't be resolved.
 5. **Cross-module**: use the other module's Domain types, ports or use cases; never import its `Infra`.
    Anything every module needs goes to `modules/Shared/`.
 6. **Anemic domain, pragmatic coupling**: no rich aggregates by default; Bootgly is welcome in `Infra/` and
@@ -54,6 +59,6 @@ Rules:
 2. Pick the module (or create `modules/<Module>/` with `Domain/`, `App/`, `Infra/`).
 3. Domain types and failures in `Domain/`; ports in `Domain/Ports/`.
 4. Use case in `App/UseCases/<VerbNoun>.php` + unit test with in-memory fakes (`tests/Unit/`).
-5. Adapter(s) in `Infra/…`.
+5. Adapter(s) in `Infra/…` + binding in `Infra/Definitions.php`.
 6. Controller action in `App/Http/Controllers/`, route in `router/routes/`, E2E case + Bruno request.
 7. `lint check`, `api-test` and Bruno green.

@@ -14,9 +14,9 @@ use DearYou\Modules\Auth\App\Http\Failures;
 use DearYou\Modules\Auth\App\Http\RateLimits;
 use DearYou\Modules\Auth\Domain\Failure;
 use DearYou\Modules\Auth\Infra\Security\Keys;
+use DearYou\Modules\Shared\App\Http\Action;
 use DearYou\Modules\Shared\App\Http\Controller;
 use DearYou\Modules\Shared\Infra\Configs;
-use Web\API\Action;
 
 
 // ! Built once per worker

@@ -28,13 +28,13 @@ backend/
 │       ├── Domain/            # entities/value objects (anemic), Failure enum, Ports/ (interfaces)
 │       ├── App/UseCases/      # business rules — one class per use case, single execute()
 │       ├── App/Http/          # controllers, resources, failure → RFC 9457 mapping
-│       └── Infra/             # adapters (PostgreSQL, JWT + Trust) and the Container (composition root)
+│       └── Infra/             # adapters (PostgreSQL, JWT + Trust)
 ├── configs/  database/{migrations,seeders}/  router/  tests/{Unit,E2E}/
 ```
 
 - Only use cases touch persistence and other resources, always through ports implemented in `Infra/`.
-- Controllers parse and validate input, run one use case through the module `Container` (which owns the
-  transaction) and translate the result into HTTP.
+- Controllers parse and validate input, instantiate and execute the concrete use case directly inside the
+  Bootgly transaction, then translate the result into HTTP.
 - Expected business outcomes are returned as `Failure` enum cases, so side effects (e.g. revoking every session
   on refresh token reuse) commit before the error response.
 

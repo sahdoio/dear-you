@@ -41,6 +41,9 @@ backend/
 The binding rules are in the [constitution](constitution.md) (principle IV) and the
 `dear-you-architecture` skill (`.claude/skills/`).
 
+See [Asynchronous HTTP and PostgreSQL](bootgly-async.md) for how workers handle concurrent requests,
+when transactions reserve connections and how to integrate outbound HTTP calls.
+
 ## Front end — BFF
 
 Pages: `/cadastro` (sign up), `/entrar` (sign in) and the protected `/diario` (diary).

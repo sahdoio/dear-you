@@ -5,6 +5,7 @@ namespace DearYou\Modules\Auth\App\Http\Controllers;
 
 use function preg_match;
 
+use Bootgly\ADI\Databases\SQL\Transaction;
 use Bootgly\ADI\Validators\Email;
 use Bootgly\ADI\Validators\Regex;
 use Bootgly\ADI\Validators\Required;
@@ -17,7 +18,8 @@ use DearYou\Modules\Auth\App\UseCases\EndSession;
 use DearYou\Modules\Auth\App\UseCases\RefreshSession;
 use DearYou\Modules\Auth\Domain\Account;
 use DearYou\Modules\Auth\Domain\Failure;
-use DearYou\Modules\Auth\Infra\Container;
+use DearYou\Modules\Auth\Infra\Persistence\Accounts;
+use DearYou\Modules\Auth\Infra\Security\Tokens;
 use DearYou\Modules\Shared\App\Http\Controller;
 
 
@@ -30,9 +32,9 @@ class SessionsController extends Controller
    /**
     * POST /v1/auth/login — verify credentials and open a device session.
     */
-   public function create (Request $Request, Response $Response): Response
+   public function create (Request $request, Response $response): Response
    {
-      $input = $this->parse($Request, ['email', 'password']);
+      $input = $this->parse($request, ['email', 'password']);
       $input['email'] = Account::normalize($input['email']);
 
       $this->validate($input, [
@@ -41,19 +43,21 @@ class SessionsController extends Controller
       ]);
 
       // :
-      return $Response->defer(function (Response $Response) use ($input): void {
-         $Result = new Container($Response->Database)->run(
-            AuthenticateAccount::class,
-            static fn (AuthenticateAccount $UseCase) => $UseCase->execute($input['email'], $input['password'])
+      return $response->defer(function (Response $response) use ($input): void {
+         $result = $response->Database->transact(
+            static fn (Transaction $transaction) => new AuthenticateAccount(
+               new Accounts($transaction),
+               Tokens::load($transaction)
+            )->execute($input['email'], $input['password'])
          );
          // ?
-         if ($Result instanceof Failure) {
-            throw Failures::translate($Result);
+         if ($result instanceof Failure) {
+            throw Failures::translate($result);
          }
 
-         $Response->code(200)->JSON->send([
-            'user' => new Users()->transform($Result->Account),
-            'tokens' => $Result->Grant->export(),
+         $response->code(200)->JSON->send([
+            'user' => new Users()->transform($result->Account),
+            'tokens' => $result->Grant->export(),
          ]);
       });
    }
@@ -61,9 +65,9 @@ class SessionsController extends Controller
    /**
     * POST /v1/auth/refresh — rotate the refresh token.
     */
-   public function update (Request $Request, Response $Response): Response
+   public function update (Request $request, Response $response): Response
    {
-      $input = $this->parse($Request, ['refresh_token']);
+      $input = $this->parse($request, ['refresh_token']);
 
       $this->validate($input, [
          'refresh_token' => [new Required],
@@ -74,20 +78,22 @@ class SessionsController extends Controller
       }
 
       // :
-      return $Response->defer(function (Response $Response) use ($input): void {
+      return $response->defer(function (Response $response) use ($input): void {
          // ! The failure is reported only after the unit of work committed —
          //   a reuse (RefreshTokenReused) revocation MUST persist.
-         $Result = new Container($Response->Database)->run(
-            RefreshSession::class,
-            static fn (RefreshSession $UseCase) => $UseCase->execute($input['refresh_token'])
+         $result = $response->Database->transact(
+            static fn (Transaction $transaction) => new RefreshSession(
+               new Accounts($transaction),
+               Tokens::load($transaction)
+            )->execute($input['refresh_token'])
          );
          // ?
-         if ($Result instanceof Failure) {
-            throw Failures::translate($Result);
+         if ($result instanceof Failure) {
+            throw Failures::translate($result);
          }
 
-         $Response->code(200)->JSON->send([
-            'tokens' => $Result->export(),
+         $response->code(200)->JSON->send([
+            'tokens' => $result->export(),
          ]);
       });
    }
@@ -95,26 +101,27 @@ class SessionsController extends Controller
    /**
     * POST /v1/auth/logout — close this device session (idempotent).
     */
-   public function delete (Request $Request, Response $Response): Response
+   public function delete (Request $request, Response $response): Response
    {
-      $input = $this->parse($Request, ['refresh_token']);
+      $input = $this->parse($request, ['refresh_token']);
 
       $this->validate($input, [
          'refresh_token' => [new Required],
       ]);
       // ?: Malformed — nothing to close
       if (preg_match(self::REFRESH, $input['refresh_token']) !== 1) {
-         return $Response(code: 204);
+         return $response(code: 204);
       }
 
       // :
-      return $Response->defer(function (Response $Response) use ($input): void {
-         new Container($Response->Database)->run(
-            EndSession::class,
-            static fn (EndSession $UseCase) => $UseCase->execute($input['refresh_token'])
+      return $response->defer(function (Response $response) use ($input): void {
+         $response->Database->transact(
+            static fn (Transaction $transaction) => new EndSession(
+               Tokens::load($transaction)
+            )->execute($input['refresh_token'])
          );
 
-         $Response(code: 204);
+         $response(code: 204);
       });
    }
 }

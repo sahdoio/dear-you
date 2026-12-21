@@ -3,6 +3,7 @@
 namespace DearYou\Modules\Auth\App\Http\Controllers;
 
 
+use Bootgly\ADI\Databases\SQL\Transaction;
 use Bootgly\API\Security\Identity;
 use Bootgly\WPI\Nodes\HTTP_Server_CLI\Request;
 use Bootgly\WPI\Nodes\HTTP_Server_CLI\Response;
@@ -10,7 +11,7 @@ use DearYou\Modules\Auth\App\Http\Failures;
 use DearYou\Modules\Auth\App\Http\Resources\Users;
 use DearYou\Modules\Auth\App\UseCases\ShowProfile;
 use DearYou\Modules\Auth\Domain\Failure;
-use DearYou\Modules\Auth\Infra\Container;
+use DearYou\Modules\Auth\Infra\Persistence\Accounts;
 use DearYou\Modules\Shared\App\Http\Controller;
 
 
@@ -19,28 +20,29 @@ class ProfilesController extends Controller
    /**
     * GET /v1/auth/me — the authenticated account (JWT guard upstream).
     */
-   public function show (Request $Request, Response $Response): Response
+   public function show (Request $request, Response $response): Response
    {
-      $Identity = $Request->identity;
+      $identity = $request->identity;
       // ?
-      if ($Identity instanceof Identity === false) {
+      if ($identity instanceof Identity === false) {
          throw Failures::translate(Failure::Unauthenticated);
       }
-      $user = $Identity->id;
+      $user = $identity->id;
 
       // :
-      return $Response->defer(function (Response $Response) use ($user): void {
-         $Result = new Container($Response->Database)->run(
-            ShowProfile::class,
-            static fn (ShowProfile $UseCase) => $UseCase->execute($user)
+      return $response->defer(function (Response $response) use ($user): void {
+         $result = $response->Database->transact(
+            static fn (Transaction $transaction) => new ShowProfile(
+               new Accounts($transaction)
+            )->execute($user)
          );
          // ?
-         if ($Result instanceof Failure) {
-            throw Failures::translate($Result);
+         if ($result instanceof Failure) {
+            throw Failures::translate($result);
          }
 
-         $Response->code(200)->JSON->send([
-            'user' => new Users()->transform($Result),
+         $response->code(200)->JSON->send([
+            'user' => new Users()->transform($result),
          ]);
       });
    }

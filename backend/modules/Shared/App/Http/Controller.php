@@ -40,9 +40,9 @@ abstract class Controller
     * @param array<int,string> $keys
     * @return array<string,string>
     */
-   protected function parse (Request $Request, array $keys): array
+   protected function parse (Request $request, array $keys): array
    {
-      $fields = $Request->fields;
+      $fields = $request->fields;
 
       $input = [];
       foreach ($keys as $key) {
@@ -62,11 +62,11 @@ abstract class Controller
     */
    protected function validate (array $source, array $rules): void
    {
-      $Validation = new Validation(source: $source, rules: $rules);
+      $validation = new Validation(source: $source, rules: $rules);
       // ?
-      if ($Validation->valid === false) {
+      if ($validation->valid === false) {
          throw self::fail(422, 'validation_failed', 'The given data was invalid.', [
-            'errors' => $Validation->errors,
+            'errors' => $validation->errors,
          ]);
       }
    }

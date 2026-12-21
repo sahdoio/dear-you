@@ -8,7 +8,7 @@
 name: dear-you
 
 x-api: &api
-  image: bootgly/bootgly.kit:1.5.1
+  image: bootgly/bootgly.kit:1.5.4
   working_dir: /bootgly/projects/DearYou
   env_file: ../.env
   volumes:
